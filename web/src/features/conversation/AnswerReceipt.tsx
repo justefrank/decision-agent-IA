@@ -4,6 +4,7 @@
  * présent dans le message (le serveur le retire pour le décideur).
  */
 import { useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 import { fmtDate } from '@/shared/format';
 import { downloadCsv, printElement } from '@/shared/export/export';
@@ -78,25 +79,42 @@ function SqlPanel({ sql, tables }: { sql: string[]; tables: string[] }) {
   );
 }
 
+/** Les actions de conversation sont optionnelles : sans elles (rapport enregistré), la réponse est en lecture seule. */
 export function AnswerReceipt({
   message,
   question,
   onAsk,
   onReport,
-  canAsk,
-  showFollowUp,
+  onSave,
+  canAsk = false,
+  showFollowUp = false,
 }: {
   message: Message;
   question: string;
-  onAsk: (q: string) => void;
-  onReport: (f: FeedbackInput) => Promise<void>;
-  canAsk: boolean;
-  showFollowUp: boolean;
+  onAsk?: (q: string) => void;
+  onReport?: (f: FeedbackInput) => Promise<void>;
+  /** Enregistre la réponse comme rapport ; renvoie l'identifiant du rapport créé. */
+  onSave?: () => Promise<string>;
+  canAsk?: boolean;
+  showFollowUp?: boolean;
 }) {
   const proofId = useId();
   const articleRef = useRef<HTMLElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
+  const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'error' } | { state: 'done'; id: string }>({ state: 'idle' });
+  const save = async () => {
+    if (!onSave) return;
+    setSaved({ state: 'saving' });
+    try {
+      const id = await onSave();
+      setSaved({ state: 'done', id });
+      announce('Rapport enregistré.');
+    } catch {
+      setSaved({ state: 'error' });
+      announce('L’enregistrement du rapport n’a pas abouti.');
+    }
+  };
   const { copied, copy } = useCopied();
   const notes = caveatSentences(message.caveats);
   const empty = message.caveats.includes('resultat_vide') || (message.chart?.type !== 'kpi' && message.table !== null && message.table !== undefined && message.table.rows.length === 0);
@@ -204,7 +222,19 @@ export function AnswerReceipt({
               <CopyGlyph />
               {copied ? 'Réponse copiée' : 'Copier la réponse'}
             </Button>
-            {reported ? (
+            {onSave ? (
+              saved.state === 'done' ? (
+                <Link className="cv-reported" to={`/rapports/${saved.id}`}>
+                  <Icon name="check" size={16} />
+                  Rapport enregistré : l’ouvrir
+                </Link>
+              ) : (
+                <Button variant="ghost" size="sm" icon="book" disabled={saved.state === 'saving'} onClick={() => void save()}>
+                  {saved.state === 'error' ? 'Réessayer l’enregistrement' : 'Enregistrer comme rapport'}
+                </Button>
+              )
+            ) : null}
+            {!onReport ? null : reported ? (
               <span className="cv-reported" role="status">
                 <Icon name="check" size={16} />
                 Signalement envoyé
@@ -221,7 +251,7 @@ export function AnswerReceipt({
         {sql.length ? <SqlPanel sql={sql} tables={message.tables} /> : null}
       </div>
 
-      {showFollowUp && message.follow_up.length ? (
+      {showFollowUp && onAsk && message.follow_up.length ? (
         <div className="cv-followups" role="group" aria-label="Questions de suivi">
           {message.follow_up.map((q) => (
             <button key={q} type="button" className="cv-chip" disabled={!canAsk} onClick={() => onAsk(q)}>
@@ -231,15 +261,17 @@ export function AnswerReceipt({
         </div>
       ) : null}
 
-      <ReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        onSubmit={async (f) => {
-          await onReport(f);
-          setReported(true);
-          announce('Signalement envoyé. Merci.');
-        }}
-      />
+      {onReport ? (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          onSubmit={async (f) => {
+            await onReport(f);
+            setReported(true);
+            announce('Signalement envoyé. Merci.');
+          }}
+        />
+      ) : null}
     </article>
   );
 }

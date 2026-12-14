@@ -21,7 +21,7 @@ from decision_api.config import ApiSettings, get_api_settings, scrub_agent_ro_en
 from decision_api.db import make_engine, make_sessionmaker
 from decision_api.errors import install_error_handlers
 from decision_api.logging_setup import configure_logging
-from decision_api.routes import admin, conversations, core, dashboard, feedback
+from decision_api.routes import admin, conversations, core, dashboard, feedback, reports
 from decision_api.runtime import Runtime, default_runtime
 from decision_api.services import StreamLimiter, TTLCache
 
@@ -239,7 +239,7 @@ def create_app(
     install_error_handlers(app)
 
     api = APIRouter(prefix="/api")
-    for module in (core, conversations, dashboard, feedback, admin):
+    for module in (core, conversations, dashboard, feedback, reports, admin):
         api.include_router(module.router)
     app.include_router(api)
 

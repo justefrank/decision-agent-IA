@@ -26,6 +26,8 @@ import {
 } from '@/features/auth/AuthPages';
 import { ConversationPage } from '@/features/conversation/ConversationPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { ReportsPage } from '@/features/reports/ReportsPage';
+import { ReportViewPage } from '@/features/reports/ReportViewPage';
 import { LiveRegion, Skeleton } from '@/shared/ui';
 
 import { Shell } from './Shell';
@@ -68,6 +70,8 @@ const router = createBrowserRouter([
       { path: 'questions', element: <ConversationPage /> },
       { path: 'questions/:conversationId', element: <ConversationPage /> },
       { path: 'indicateurs', element: <DashboardPage /> },
+      { path: 'rapports', element: <ReportsPage /> },
+      { path: 'rapports/:reportId', element: <ReportViewPage /> },
       {
         path: 'admin',
         children: [

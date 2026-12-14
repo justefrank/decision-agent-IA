@@ -46,6 +46,7 @@ afterAll(() => {
 interface Calls {
   asked: string[];
   feedback: Record<string, unknown>[];
+  saved: Record<string, unknown>[];
   deleted: string[];
 }
 
@@ -54,7 +55,7 @@ function mockApi(
   stream: (question: string) => Response | Promise<Response>,
   opts: { list?: typeof CONVERSATIONS; detail?: AssistantMessage } = {},
 ): Calls {
-  const calls: Calls = { asked: [], feedback: [], deleted: [] };
+  const calls: Calls = { asked: [], feedback: [], deleted: [], saved: [] };
   let list = opts.list ?? CONVERSATIONS;
   server.use(
     http.get('/api/conversations', () => HttpResponse.json(list)),
@@ -73,6 +74,10 @@ function mockApi(
       calls.deleted.push(String(params.id));
       list = list.filter((c) => c.id !== params.id);
       return new HttpResponse(null, { status: 204 });
+    }),
+    http.post('/api/reports', async ({ request }) => {
+      calls.saved.push((await request.json()) as Record<string, unknown>);
+      return HttpResponse.json({ id: 'rep-1', title: 'Valeur ?', question: 'Valeur ?', created_at: '2026-10-24T10:00:00Z' }, { status: 201 });
     }),
     http.post('/api/feedback', async ({ request }) => {
       calls.feedback.push((await request.json()) as Record<string, unknown>);
@@ -369,6 +374,20 @@ describe('Volet « Voir le calcul »', () => {
     expect(screen.getByText(/SUM\(t\.amount_xof\)/)).toBeInTheDocument();
     expect(screen.getByText('fact_transaction, dim_date')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copier le SQL' })).toBeInTheDocument();
+  });
+});
+
+describe('Rapport', () => {
+  it('enregistre la réponse comme rapport (identifiant du message) et propose de l’ouvrir', async () => {
+    const calls = mockApi(() => answer(kpiAnswer, false));
+    const user = userEvent.setup();
+    renderPage();
+    await ask(user, 'Valeur ?');
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer comme rapport' }));
+    const link = await screen.findByRole('link', { name: /Rapport enregistré/ });
+    expect(link).toHaveAttribute('href', '/rapports/rep-1');
+    expect(calls.saved).toHaveLength(1);
+    expect(calls.saved[0]!.message_id).toMatch(/-a0$/);
   });
 });
 

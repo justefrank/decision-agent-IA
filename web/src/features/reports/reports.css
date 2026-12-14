@@ -1,0 +1,53 @@
+.rp {
+  display: grid;
+  gap: var(--gap-4);
+  max-width: 64rem;
+}
+.rp-list {
+  display: grid;
+  gap: var(--gap-2);
+}
+.rp-item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: var(--gap-2) var(--gap-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.rp-item:hover,
+.rp-item:focus-within {
+  border-color: var(--line2);
+}
+.rp-link {
+  flex: 1;
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.rp-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.rp-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rp-link:hover .rp-title {
+  text-decoration: underline;
+}
+.rp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: var(--t-sm);
+  color: var(--soft);
+}
+.rp-back {
+  align-self: center;
+  font-size: var(--t-sm);
+}

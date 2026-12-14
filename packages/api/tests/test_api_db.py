@@ -662,3 +662,39 @@ async def test_health_degraded_when_mcp_down(ctx):
     r = await ctx.client.get("/api/health")
     assert r.status_code == 200
     assert r.json() == {**r.json(), "status": "degraded", "db": "ok", "mcp": "down", "agent": "down"}
+
+
+# --- Rapports ------------------------------------------------------------------------------------
+
+
+async def test_reports_copy_owner_only_and_survive_conversation(ctx):
+    a, b = ctx.h("alice", DEC), ctx.h("bob", DEC)
+    mid = await _answer_message_id(ctx, a)
+    # Pas le propriétaire du message : 404 ; message inconnu : 404
+    assert (await ctx.client.post("/api/reports", json={"message_id": mid}, headers=b)).status_code == 404
+    assert (
+        await ctx.client.post("/api/reports", json={"message_id": str(uuid.uuid4())}, headers=a)
+    ).status_code == 404
+    # Le contenu vient du serveur : un champ en plus est refusé
+    forged = await ctx.client.post("/api/reports", json={"message_id": mid, "message": {}}, headers=a)
+    assert forged.status_code == 422
+    r = await ctx.client.post("/api/reports", json={"message_id": mid}, headers=a)
+    assert r.status_code == 201
+    rep = r.json()
+    assert rep["title"] == rep["question"] == "Combien de transactions en août ?"
+    # Liste et détail : l'auteur seul
+    assert [x["id"] for x in (await ctx.client.get("/api/reports", headers=a)).json()] == [rep["id"]]
+    assert (await ctx.client.get("/api/reports", headers=b)).json() == []
+    assert (await ctx.client.get(f"/api/reports/{rep['id']}", headers=b)).status_code == 404
+    detail = (await ctx.client.get(f"/api/reports/{rep['id']}", headers=a)).json()
+    assert detail["message"]["kind"] == "answer" and detail["message"]["sql"] is None  # décideur
+    # La conversation supprimée, le rapport reste
+    conv_id = (
+        await _owner_fetch(ctx, "SELECT conversation_id FROM app.message WHERE id = $1", uuid.UUID(mid))
+    )[0]["conversation_id"]
+    assert (await ctx.client.delete(f"/api/conversations/{conv_id}", headers=a)).status_code == 204
+    assert (await ctx.client.get(f"/api/reports/{rep['id']}", headers=a)).status_code == 200
+    # Suppression : l'auteur seul
+    assert (await ctx.client.delete(f"/api/reports/{rep['id']}", headers=b)).status_code == 404
+    assert (await ctx.client.delete(f"/api/reports/{rep['id']}", headers=a)).status_code == 204
+    assert (await ctx.client.get("/api/reports", headers=a)).json() == []

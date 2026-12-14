@@ -32,3 +32,8 @@ export const postFeedback = (messageId: string, f: FeedbackInput) =>
       consent_question: f.consentQuestion,
     },
   });
+
+/** Enregistre une réponse comme rapport (copie faite côté serveur) ; la liste vit dans features/reports. */
+export const REPORTS_QUERY_KEY = ['reports'] as const;
+export const saveAsReport = (messageId: string) =>
+  api<{ id: string }>('/reports', { method: 'POST', json: { message_id: messageId, title: null } });
