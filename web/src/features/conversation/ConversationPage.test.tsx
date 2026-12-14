@@ -157,17 +157,21 @@ describe('Page Questions', () => {
     expect(screen.getByText('Transactions réussies')).toBeInTheDocument();
   });
 
-  it('un bilan affiche un volet par indicateur et des pistes d’action avec leurs faits', async () => {
+  it('un bilan s’affiche en tableau de bord : cartes, graphiques, synthèse, pistes d’action et origine', async () => {
     const g = gatedStream(reportAnswer);
     mockApi(() => g.response);
     const user = userEvent.setup();
     renderPage();
     await ask(user, 'Performances des paiements sur les trois derniers mois ?');
     g.release();
-    const board = await screen.findByRole('group', { name: 'Tableau de bord de la réponse' });
-    expect(within(board).getByRole('heading', { name: 'Volume de transactions' })).toBeInTheDocument();
+    const tiles = await screen.findByRole('list', { name: 'Indicateurs clés' });
+    expect(within(tiles).getByText('90 000')).toBeInTheDocument();
+    expect(within(tiles).getByLabelText('en hausse de +2,0 pts, évolution défavorable')).toBeInTheDocument();
+    const board = screen.getByRole('group', { name: 'Graphiques du bilan' });
     expect(within(board).getByRole('heading', { name: 'Revenus de frais par mois' })).toBeInTheDocument();
-    expect(within(board).getByText('Type : paiement', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Synthèse' })).toHaveTextContent(/volume des paiements recule/);
+    await user.click(screen.getByRole('button', { name: 'Origine des calculs' }));
+    expect(screen.getByText('Type de transaction : paiement')).toBeInTheDocument();
     const recos = screen.getByRole('region', { name: 'Pistes d’action' });
     expect(within(recos).getByText(/Analyser le parcours de paiement/)).toBeInTheDocument();
     expect(within(recos).getByText('Fondée sur : Variation du volume (−10,0 %)')).toBeInTheDocument();

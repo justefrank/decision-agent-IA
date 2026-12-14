@@ -55,6 +55,7 @@ metrics:
     unit: ratio
     sql: "COUNT(*) FILTER (WHERE f.statut = 'echouee')::numeric / NULLIF(COUNT(*), 0)"
     additive: false
+    higher_is_better: false   # une hausse est défavorable (couleur des cartes indicateurs)
     default_region_kind: null
 
 dimensions:

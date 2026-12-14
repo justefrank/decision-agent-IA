@@ -12,7 +12,7 @@ import { caveatSentences, copyText, EVIDENCE_LABEL, type Message } from './copy'
 import type { FeedbackInput } from './conversationApi';
 import { ChevronGlyph, CopyGlyph } from './glyphs';
 import { ReceiptChart } from './ReceiptChart';
-import { PanelGrid, Recommendations } from './ReportBoard';
+import { KpiTiles, PanelGrid, Recommendations, ReportOrigin, Synthesis } from './ReportBoard';
 import { ReportDialog } from './ReportDialog';
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -97,8 +97,8 @@ export function AnswerReceipt({
   const notes = caveatSentences(message.caveats);
   const empty = message.caveats.includes('resultat_vide') || (message.chart?.type !== 'kpi' && message.table !== null && message.table !== undefined && message.table.rows.length === 0);
   const period = message.period ? (message.period.label ?? `${fmtDate(message.period.start)} au ${fmtDate(message.period.end)}`) : null;
-  const figure =
-    message.chart?.type === 'kpi' && !empty && message.panels.length < 2 ? message.facts.find((f) => f.rendered) : undefined;
+  const isReport = message.kpis.length > 0 || message.panels.length > 0;
+  const figure = message.chart?.type === 'kpi' && !empty && !isReport ? message.facts.find((f) => f.rendered) : undefined;
   const sql = message.sql ?? [];
 
   return (
@@ -111,27 +111,35 @@ export function AnswerReceipt({
           </p>
         ) : null}
 
-        {empty ? (
-          <p className="cv-empty">
-            Aucune donnée pour {period ?? 'cette période'}
-            {message.scope ? `, ${message.scope}` : ''}.
-          </p>
-        ) : figure ? (
-          <div className="cv-figure-block">
-            <p className="cv-figure num">{figure.rendered}</p>
-            <p className="cv-figure-label">{figure.label}</p>
-          </div>
-        ) : null}
+        {isReport ? (
+          <>
+            {message.kpis.length ? <KpiTiles tiles={message.kpis} /> : null}
+            {message.panels.length ? <PanelGrid panels={message.panels} /> : null}
+            <Synthesis text={message.text} />
+          </>
+        ) : (
+          <>
+            {empty ? (
+              <p className="cv-empty">
+                Aucune donnée pour {period ?? 'cette période'}
+                {message.scope ? `, ${message.scope}` : ''}.
+              </p>
+            ) : figure ? (
+              <div className="cv-figure-block">
+                <p className="cv-figure num">{figure.rendered}</p>
+                <p className="cv-figure-label">{figure.label}</p>
+              </div>
+            ) : null}
 
-        <p className="cv-text">{message.text}</p>
+            <p className="cv-text">{message.text}</p>
 
-        {!empty && message.panels.length > 1 ? (
-          <PanelGrid panels={message.panels} />
-        ) : !empty ? (
-          <div className="cv-chart">
-            <ReceiptChart message={message} />
-          </div>
-        ) : null}
+            {!empty ? (
+              <div className="cv-chart">
+                <ReceiptChart message={message} />
+              </div>
+            ) : null}
+          </>
+        )}
 
         {message.recommendations.length ? (
           <Recommendations items={message.recommendations} facts={message.facts} />
@@ -148,7 +156,7 @@ export function AnswerReceipt({
           </ul>
         ) : null}
 
-        {message.evidence.length ? (
+        {!isReport && message.evidence.length ? (
           <section className="cv-proof" aria-labelledby={proofId}>
             <h3 id={proofId}>Origine du calcul</h3>
             <dl>
@@ -192,6 +200,7 @@ export function AnswerReceipt({
           </div>
         </div>
 
+        {isReport && message.evidence.length ? <ReportOrigin steps={message.evidence} /> : null}
         {sql.length ? <SqlPanel sql={sql} tables={message.tables} /> : null}
       </div>
 

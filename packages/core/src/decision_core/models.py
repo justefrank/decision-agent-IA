@@ -172,6 +172,19 @@ class Panel(_Model):
     evidence: list[EvidenceStep] = Field(default_factory=list)
 
 
+class KpiTile(_Model):
+    """Carte indicateur d'un bilan : valeur de la période, valeur précédente et évolution, rendues par le
+    code depuis un résultat d'outil (jamais écrites par le modèle)."""
+
+    metric: str
+    label: str
+    value: str
+    previous: str | None = None
+    delta: str | None = None  # « +4,2 % » ou « +2,0 pts » pour un taux
+    trend: Literal["hausse", "baisse", "stable"] | None = None
+    tone: Literal["favorable", "defavorable", "neutre"] = "neutre"
+
+
 class Recommendation(_Model):
     """Piste d'action : texte rendu par le code, fondé sur au moins un fait cité (`sources`)."""
 
@@ -194,7 +207,8 @@ class AssistantMessage(_Model):
     evidence: list[EvidenceStep] = Field(default_factory=list)
     facts: list[Fact] = Field(default_factory=list)
     caveats: list[str] = Field(default_factory=list)
-    panels: list[Panel] = Field(default_factory=list)  # ≥ 2 volets : réponse de type tableau de bord
+    kpis: list[KpiTile] = Field(default_factory=list)  # cartes indicateurs d'un bilan
+    panels: list[Panel] = Field(default_factory=list)  # graphiques d'un bilan (séries, découpages)
     recommendations: list[Recommendation] = Field(default_factory=list)
     certified: bool = False
     simplified: bool = False  # True si repli par réponse gabarit

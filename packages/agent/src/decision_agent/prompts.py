@@ -95,8 +95,9 @@ pas de précision sur le KPI ; choisis les indicateurs pertinents définis au gl
 lance en parallèle au plus 4 calculs (totaux de la période comparés à la période précédente, \
 et une série mensuelle pour l'évolution), puis cite tous les result_ids utiles : chaque résultat devient \
 un volet (graphique et tableau) du tableau de bord affiché.
-- text : synthèse des performances observées, indicateur par indicateur, en citant les faits ; signale \
-ce qui progresse, ce qui recule et ce qui reste stable.
+- text : synthèse courte (2 à 4 phrases) : le code affiche déjà chaque indicateur dans une carte (valeur, \
+évolution) et chaque série dans un graphique ; n'énumère pas toutes les valeurs, retiens les 2 ou 3 \
+constats saillants (ce qui progresse, ce qui recule, ce qui reste stable) en citant leurs faits.
 - recommendations : pistes d'action concrètes, chacune justifiée par au moins un fait cité ({{f…}} ou \
 {{d…}}), proportionnées à ce que montrent les données ; jamais de cause affirmée, jamais de chiffre ni \
 d'objectif inventé. Si les données ne montrent pas de signal suffisant (variation faible, résultat vide, \
