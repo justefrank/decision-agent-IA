@@ -102,7 +102,8 @@ secrets: ## Crée les secrets Docker manquants (infra/secrets/*.txt, aléatoires
 	@# tels quels et Postgres, Keycloak et l'API les lisent sous d'autres UID que le vôtre.
 	@mkdir -p infra/secrets && chmod 700 infra/secrets
 	@for s in postgres_password dbt_owner_password app_owner_password app_rw_password \
-	          agent_ro_password keycloak_db_password keycloak_admin_password log_pseudonym_key; do \
+	          agent_ro_password keycloak_db_password keycloak_admin_password log_pseudonym_key \
+          kc_api_admin_secret; do \
 	  f=infra/secrets/$$s.txt; \
 	  if [ ! -f $$f ]; then openssl rand -hex 24 > $$f; echo "créé $$f"; fi; \
 	done
@@ -196,6 +197,7 @@ dc-build: ## Conteneurs : reconstruit les images (API et outils), après un chan
 dc-init: up ## Conteneurs : pile + données factices (INIT_SCALE) + test de droits, en une commande
 	$(DC_TOOLS) make seed SCALE=$(INIT_SCALE)
 	$(DC_TOOLS) make rights-test
+	@$(MAKE) --no-print-directory dc-users-setup
 	@echo ""
 	@echo "Prêt. Données factices à l'échelle $(INIT_SCALE) dans le Postgres des conteneurs."
 	@echo "  make dc-admin EMAIL=prenom.nom@exemple.sn   administrateur Keycloak"
@@ -209,6 +211,9 @@ dc-rights-test: ## Conteneurs : test de droits de agent_ro (rapport lu par /api/
 
 dc-migrate: ## Conteneurs : migrations Alembic (déjà lancées à chaque make up)
 	$(DC) run --rm migrate
+
+dc-users-setup: ## Conteneurs : compte de service Keycloak de la page Utilisateurs (idempotent)
+	$(DC_TOOLS) python -m decision_api.cli provision-api-admin
 
 dc-admin: ## Conteneurs : crée un administrateur Keycloak : make dc-admin EMAIL=...
 	@test -n "$(EMAIL)" || (echo "EMAIL requis : make dc-admin EMAIL=..." && exit 2)

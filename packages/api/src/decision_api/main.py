@@ -20,8 +20,9 @@ from decision_api.auth import JWKSCache, TokenValidator
 from decision_api.config import ApiSettings, get_api_settings, scrub_agent_ro_env
 from decision_api.db import make_engine, make_sessionmaker
 from decision_api.errors import install_error_handlers
+from decision_api.keycloak_users import KeycloakUsers
 from decision_api.logging_setup import configure_logging
-from decision_api.routes import admin, conversations, core, dashboard, feedback, reports
+from decision_api.routes import admin, conversations, core, dashboard, feedback, reports, users
 from decision_api.runtime import Runtime, default_runtime
 from decision_api.services import StreamLimiter, TTLCache
 
@@ -219,6 +220,8 @@ def create_app(
             app.state.runtime = None
             if engine is not None:
                 await engine.dispose()
+            if app.state.kc_users is not None:
+                await app.state.kc_users.aclose()
 
     docs = not settings.is_production
     app = FastAPI(
@@ -233,13 +236,24 @@ def create_app(
     app.state.sessionmaker = None
     app.state.runtime = None
     app.state.stream_limiter = StreamLimiter()
+    app.state.kc_users = (
+        KeycloakUsers(
+            base_url=settings.keycloak_admin_url,
+            realm=settings.keycloak_realm,
+            client_id=settings.keycloak_admin_client_id,
+            secret_provider=lambda: settings.keycloak_admin_secret,
+            app_client_id=settings.keycloak_client_id,
+        )
+        if settings.keycloak_admin_url and settings.keycloak_admin_secret_file
+        else None
+    )
     app.state.tiles_cache = TTLCache(settings.dashboard_cache_ttl_s)
     app.state.token_validator = token_validator or TokenValidator(settings, JWKSCache(settings.jwks_url))
 
     install_error_handlers(app)
 
     api = APIRouter(prefix="/api")
-    for module in (core, conversations, dashboard, feedback, reports, admin):
+    for module in (core, conversations, dashboard, feedback, reports, admin, users):
         api.include_router(module.router)
     app.include_router(api)
 

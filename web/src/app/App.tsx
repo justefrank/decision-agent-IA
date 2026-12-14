@@ -26,6 +26,7 @@ import {
 } from '@/features/auth/AuthPages';
 import { ConversationPage } from '@/features/conversation/ConversationPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { AdminUsersPage } from '@/features/admin/UsersPage';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import { ReportViewPage } from '@/features/reports/ReportViewPage';
 import { LiveRegion, Skeleton } from '@/shared/ui';
@@ -85,6 +86,7 @@ const router = createBrowserRouter([
           { path: 'semantique', element: <RequireRole roles={STAFF}><AdminSemanticPage /></RequireRole> },
           { path: 'securite', element: <RequireRole roles={ADMIN}><AdminSecurityPage /></RequireRole> },
           { path: 'parametres', element: <RequireRole roles={ADMIN}><AdminSettingsPage /></RequireRole> },
+          { path: 'utilisateurs', element: <RequireRole roles={ADMIN}><AdminUsersPage /></RequireRole> },
         ],
       },
       { path: '*', element: <Navigate to="/questions" replace /> },

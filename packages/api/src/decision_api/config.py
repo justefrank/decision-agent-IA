@@ -52,6 +52,12 @@ class ApiSettings(Settings):
     # Taille maximale d'un corps de requête /api/* (octets), vérifiée avant toute lecture complète.
     max_body_bytes: int = 64 * 1024
 
+    # Gestion des utilisateurs (page Administration › Utilisateurs) : compte de service Keycloak du realm
+    # applicatif, limité à la gestion des utilisateurs (`make dc-users-setup`). Absent : page désactivée.
+    keycloak_admin_url: str | None = None  # base interne, ex. http://keycloak:8080/auth
+    keycloak_admin_client_id: str = "decision-api-admin"
+    keycloak_admin_secret_file: str | None = None
+
     @model_validator(mode="after")
     def _agent_ro_from_file(self) -> ApiSettings:
         if self.agent_ro_dsn is None and self.agent_ro_password_file:
@@ -64,6 +70,19 @@ class ApiSettings(Settings):
                 )
                 self.agent_ro_dsn = SecretStr(dsn)
         return self
+
+    @property
+    def keycloak_realm(self) -> str:
+        return self.keycloak_issuer.rstrip("/").rsplit("/", 1)[-1]
+
+    @property
+    def keycloak_admin_secret(self) -> str | None:
+        """Secret du compte de service, lu dans le fichier à chaque appel (jamais dans l'environnement)."""
+        if not self.keycloak_admin_secret_file:
+            return None
+        path = Path(self.keycloak_admin_secret_file)
+        secret = path.read_text(encoding="utf-8").strip() if path.is_file() else ""
+        return secret or None
 
     @property
     def is_production(self) -> bool:

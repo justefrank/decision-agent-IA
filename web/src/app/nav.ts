@@ -28,6 +28,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/kpi', label: 'Catalogue de KPI', icon: 'book', roles: STAFF },
   { to: '/admin/semantique', label: 'Couche sémantique', icon: 'layers', roles: STAFF },
   { to: '/admin/securite', label: 'Sécurité', icon: 'shield', roles: ADMIN },
+  { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'user', roles: ADMIN },
   { to: '/admin/parametres', label: 'Paramètres', icon: 'settings', roles: ADMIN },
 ];
 

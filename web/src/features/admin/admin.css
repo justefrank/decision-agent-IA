@@ -520,3 +520,36 @@
   cursor: pointer;
   font-size: var(--t-sm);
 }
+
+/* Utilisateurs */
+.adm-user-name {
+  display: block;
+  font-weight: 600;
+}
+.adm-user-actions {
+  white-space: nowrap;
+}
+.adm-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--gap-2);
+}
+.adm-temp-pw {
+  display: grid;
+  gap: var(--gap-2);
+}
+.adm-temp-pw-value code {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-family: var(--font-code);
+  font-size: var(--t-lg);
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+tr[data-disabled] th,
+tr[data-disabled] td:first-of-type {
+  opacity: 0.65;
+}
