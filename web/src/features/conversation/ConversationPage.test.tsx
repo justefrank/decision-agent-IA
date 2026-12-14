@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { AssistantMessage } from '@/api/types';
 import { AuthContext, type AuthState } from '@/auth/AuthProvider';
@@ -175,6 +175,29 @@ describe('Page Questions', () => {
     const recos = screen.getByRole('region', { name: 'Pistes d’action' });
     expect(within(recos).getByText(/Analyser le parcours de paiement/)).toBeInTheDocument();
     expect(within(recos).getByText('Fondée sur : Variation du volume (−10,0 %)')).toBeInTheDocument();
+  });
+
+  it('Exporter en PDF imprime une copie de la réponse avec la question, puis nettoie', async () => {
+    const g = gatedStream(reportAnswer);
+    mockApi(() => g.response);
+    const user = userEvent.setup();
+    let printed = '';
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      printed = document.getElementById('print-root')?.textContent ?? '';
+    });
+    renderPage();
+    await ask(user, 'Performances des paiements ?');
+    g.release();
+    await screen.findByRole('list', { name: 'Indicateurs clés' });
+    await user.click(screen.getByRole('button', { name: 'Exporter en PDF' }));
+    expect(print).toHaveBeenCalledOnce();
+    expect(printed).toContain('Performances des paiements ?');
+    expect(printed).toContain('Pistes d’action');
+    expect(document.documentElement.hasAttribute('data-printing')).toBe(true);
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.getElementById('print-root')).toBeNull();
+    expect(document.documentElement.hasAttribute('data-printing')).toBe(false);
+    print.mockRestore();
   });
 
   it('envoie avec Entrée, saute une ligne avec Maj+Entrée et compte les caractères', async () => {

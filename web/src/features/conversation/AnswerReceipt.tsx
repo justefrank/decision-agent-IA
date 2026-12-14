@@ -3,9 +3,10 @@
  * preuve en lignes de ticket, mentions, sceau (certifié / ad hoc) et actions. Le SQL n'apparaît que s'il est
  * présent dans le message (le serveur le retire pour le décideur).
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { fmtDate } from '@/shared/format';
+import { downloadCsv, printElement } from '@/shared/export/export';
 import { Button, Icon, announce } from '@/shared/ui';
 
 import { caveatSentences, copyText, EVIDENCE_LABEL, type Message } from './copy';
@@ -79,18 +80,21 @@ function SqlPanel({ sql, tables }: { sql: string[]; tables: string[] }) {
 
 export function AnswerReceipt({
   message,
+  question,
   onAsk,
   onReport,
   canAsk,
   showFollowUp,
 }: {
   message: Message;
+  question: string;
   onAsk: (q: string) => void;
   onReport: (f: FeedbackInput) => Promise<void>;
   canAsk: boolean;
   showFollowUp: boolean;
 }) {
   const proofId = useId();
+  const articleRef = useRef<HTMLElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
   const { copied, copy } = useCopied();
@@ -102,8 +106,13 @@ export function AnswerReceipt({
   const sql = message.sql ?? [];
 
   return (
-    <article className="cv-receipt" aria-label="Réponse">
+    <article ref={articleRef} className="cv-receipt" aria-label="Réponse">
       <div className="cv-receipt-body">
+        {/* Visible seulement à l'impression ; la question est déjà le titre de la section à l'écran. */}
+        <div className="print-only cv-print-head" aria-hidden="true">
+          <p>Flexia · Agent décisionnel · exporté le {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date())}</p>
+          <p className="cv-print-question">{question}</p>
+        </div>
         {period || message.scope ? (
           <p className="cv-where">
             {period ? <span>{period}</span> : null}
@@ -183,6 +192,14 @@ export function AnswerReceipt({
             </span>
           )}
           <div className="cv-actions">
+            <Button variant="ghost" size="sm" icon="download" onClick={() => articleRef.current && printElement(articleRef.current)}>
+              Exporter en PDF
+            </Button>
+            {!isReport && message.table?.rows.length ? (
+              <Button variant="ghost" size="sm" icon="download" onClick={() => downloadCsv(question, message.table!)}>
+                Données CSV
+              </Button>
+            ) : null}
             <Button variant="ghost" size="sm" onClick={() => void copy(copyText(message), 'Réponse')}>
               <CopyGlyph />
               {copied ? 'Réponse copiée' : 'Copier la réponse'}

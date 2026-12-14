@@ -70,7 +70,7 @@ function TurnView({
       ) : m.kind === 'error' ? (
         <ErrorCard message={m.text} onRetry={() => onRetry(turn)} canRetry={!busy} />
       ) : (
-        <AnswerReceipt message={m} onAsk={onAsk} canAsk={active} showFollowUp={isLast} onReport={(f) => onReport(turn, f)} />
+        <AnswerReceipt message={m} question={turn.question} onAsk={onAsk} canAsk={active} showFollowUp={isLast} onReport={(f) => onReport(turn, f)} />
       )}
     </section>
   );

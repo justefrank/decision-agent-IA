@@ -694,3 +694,19 @@
   border: 1.5px solid var(--line2);
   border-radius: var(--r-sm);
 }
+
+/* En-tête imprimé seulement (export PDF) : marque, date d'export et question posée. */
+.cv-print-head {
+  margin-bottom: var(--gap-3);
+  padding-bottom: var(--gap-2, 0.75rem);
+  border-bottom: 2px solid var(--brand);
+}
+.cv-print-head p:first-child {
+  font-size: var(--t-sm);
+  color: var(--soft);
+}
+.cv-print-head .cv-print-question {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+}

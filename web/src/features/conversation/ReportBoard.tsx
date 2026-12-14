@@ -6,7 +6,8 @@
 import { useId, useState } from 'react';
 
 import type { EvidenceStep, Fact, KpiTile, Panel, Recommendation } from '@/api/types';
-import { Icon } from '@/shared/ui';
+import { downloadCsv } from '@/shared/export/export';
+import { Button, Icon } from '@/shared/ui';
 
 import { ChevronGlyph } from './glyphs';
 import { ReceiptChart } from './ReceiptChart';
@@ -53,6 +54,11 @@ function PanelCard({ panel }: { panel: Panel }) {
         {panel.certified === false ? <p>Calcul ad hoc</p> : null}
       </header>
       <ReceiptChart message={panel} />
+      {panel.table?.rows.length ? (
+        <Button variant="ghost" size="sm" icon="download" onClick={() => downloadCsv(panel.title, panel.table!)} aria-label={`Télécharger les données de « ${panel.title} » en CSV`}>
+          Données CSV
+        </Button>
+      ) : null}
     </section>
   );
 }
@@ -115,13 +121,12 @@ export function ReportOrigin({ steps }: { steps: EvidenceStep[] }) {
         <ChevronGlyph />
         Origine des calculs
       </button>
-      {open ? (
-        <ul id={id} className="cv-origin">
-          {steps.map((s, i) => (
-            <li key={i}>{s.label}</li>
-          ))}
-        </ul>
-      ) : null}
+      {/* Toujours rendue (masquée à l'écran tant qu'elle est repliée) : l'impression la montre. */}
+      <ul id={id} className="cv-origin" hidden={!open}>
+        {steps.map((s, i) => (
+          <li key={i}>{s.label}</li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -113,3 +113,32 @@
     --shadow: 0 24px 48px -32px rgb(0 0 0 / 0.6);
   }
 }
+
+/* Impression et PDF : toujours la palette claire (les navigateurs n'impriment pas les fonds sombres). */
+@media print {
+  :root,
+  :root[data-theme='dark'],
+  :root:not([data-theme='light']) {
+    color-scheme: light;
+    --ground: #ffffff;
+    --card: #ffffff;
+    --panel: #f2f7fc;
+    --line: #cfddec;
+    --line2: #6f8caa;
+    --ink: #0b2545;
+    --soft: #41607f;
+    --brand: #2d5ece;
+    --brand-ink: #eaf4fd;
+    --brand-soft: #e3eeff;
+    --primary: #2a5fd4;
+    --primary-ink: #ffffff;
+    --pos: #0c7356;
+    --neg: #b83a55;
+    --chip: #e1ebfd;
+    --c1: #2f6fed;
+    --c2: #c99400;
+    --c3: #0e8c86;
+    --c4: #c2415d;
+    --shadow: none;
+  }
+}

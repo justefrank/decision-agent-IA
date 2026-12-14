@@ -114,3 +114,34 @@ kbd {
     scroll-behavior: auto !important;
   }
 }
+
+/* Impression d'une réponse ou d'un rapport (shared/export/printElement) : seule la copie est imprimée. */
+.print-only {
+  display: none;
+}
+@media print {
+  html[data-printing] #root {
+    display: none;
+  }
+  #print-root {
+    padding: 0;
+    color: var(--ink);
+    background: #fff;
+  }
+  #print-root .print-only {
+    display: block;
+  }
+  #print-root .no-print,
+  #print-root button,
+  #print-root .ch-values {
+    display: none !important;
+  }
+  #print-root .cv-origin[hidden] {
+    display: revert !important;
+  }
+  #print-root section,
+  #print-root figure,
+  #print-root li {
+    break-inside: avoid;
+  }
+}
