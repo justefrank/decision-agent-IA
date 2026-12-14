@@ -439,6 +439,10 @@ export interface components {
             facts?: components["schemas"]["Fact"][];
             /** Caveats */
             caveats?: string[];
+            /** Panels */
+            panels?: components["schemas"]["Panel"][];
+            /** Recommendations */
+            recommendations?: components["schemas"]["Recommendation"][];
             /**
              * Certified
              * @default false
@@ -658,6 +662,30 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * Panel
+         * @description Volet d'une réponse multi-indicateurs (rapport de performance) : un résultat d'outil, son graphique,
+         *     son tableau et sa chaîne de preuve. Le premier volet reprend `chart` / `table` du message.
+         */
+        Panel: {
+            /** Title */
+            title: string;
+            period?: components["schemas"]["Period"] | null;
+            chart?: components["schemas"]["Chart"] | null;
+            table?: components["schemas"]["TableData"] | null;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /**
+             * Certified
+             * @default false
+             */
+            certified: boolean;
+            /** Evidence */
+            evidence?: components["schemas"]["EvidenceStep"][];
+        };
         /** PendingClarification */
         PendingClarification: {
             /** Original Question */
@@ -688,6 +716,16 @@ export interface components {
         QuestionIn: {
             /** Question */
             question: string;
+        };
+        /**
+         * Recommendation
+         * @description Piste d'action : texte rendu par le code, fondé sur au moins un fait cité (`sources`).
+         */
+        Recommendation: {
+            /** Text */
+            text: string;
+            /** Sources */
+            sources: string[];
         };
         /** ResolvedField */
         ResolvedField: {

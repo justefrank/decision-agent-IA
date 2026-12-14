@@ -35,6 +35,8 @@ RELATIVE_PERIODS = (
     "annee_courante",
     "7_derniers_jours",
     "30_derniers_jours",
+    "3_derniers_mois",
+    "6_derniers_mois",
     "12_derniers_mois",
 )
 
@@ -174,8 +176,10 @@ def resolve_relative(name: str, ref: date) -> Period:
         return last_n_days(ref, 7)
     if name == "30_derniers_jours":
         return last_n_days(ref, 30)
-    if name == "12_derniers_mois":
-        start = _add_months(date(ref.year, ref.month, 1), -11)
+    if name in ("3_derniers_mois", "6_derniers_mois", "12_derniers_mois"):
+        # N mois calendaires se terminant par le mois de REFERENCE_DATE (inclus)
+        n = int(name.split("_", 1)[0])
+        start = _add_months(date(ref.year, ref.month, 1), -(n - 1))
         return make_period(start, month_bounds(ref.year, ref.month)[1])
     raise ValueError(f"période relative inconnue : {name}")
 

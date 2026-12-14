@@ -6,7 +6,7 @@ sans Docker. Les choix de conception sont détaillés dans [SYSTEM_DESIGN.md](SY
 
 ## 1. L'application
 
-Un décideur pose une question en français sur des transactions mobile money (Wave, Sénégal ; données
+Un décideur pose une question en français sur des transactions mobile money de Flexia (entreprise fictive, Sénégal ; données
 synthétiques) : « Quel est le chiffre d'affaires ce mois-ci ? », « Top 5 des régions par frais en
 septembre », « Le taux d'échec a-t-il augmenté ? ». L'agent répond par un chiffre, une phrase, un
 graphique et la **chaîne de preuve** du calcul : table, filtre, période, opération.
@@ -188,6 +188,19 @@ signés localement, sans Keycloak, refusés en production. Pour appeler l'API di
 3. Si la question est ambiguë, l'agent propose deux ou trois choix : cliquez sur l'un d'eux.
 4. Une réponse vous paraît fausse : **Signaler la réponse**. L'analyste la retrouve dans
    Administration › Signalements.
+
+**Bilans et recommandations.** Une question large (« Quelles sont les performances de nos services de
+paiement au cours des trois derniers mois ? ») ne déclenche pas de demande de précision : l'agent retient
+les indicateurs définis au glossaire (« performances » : volume, valeur transférée, revenus de frais, taux
+d'échec, clients actifs), lance jusqu'à quatre calculs et affiche un **tableau de bord** (un volet par
+calcul, avec son graphique et son origine), une **synthèse**, puis des **pistes d'action**. Chaque piste
+affiche les faits qui la fondent (« Fondée sur : … ») ; le code refuse une piste qui ne cite aucun chiffre
+calculé, qui écrit un nombre en clair ou qui affirme une cause. Sans signal suffisant dans les données,
+l'agent ne propose aucune piste et le dit. Un bilan coûte environ 0,10 $ et prend 15 à 40 s.
+
+Ce que l'agent ne fait jamais : inventer un chiffre absent des données, exécuter une requête qui ne
+soit pas une lecture autorisée ou modifier l'entrepôt, recommander sans élément analytique, deviner le
+sens d'une question ambiguë (il demande une précision).
 
 Exemples de questions : « Quel est le chiffre d'affaires ce mois-ci ? », « Revenus de frais par région
 en septembre », « Combien de clients actifs ce mois-ci ? », « Le taux d'échec a-t-il augmenté par rapport

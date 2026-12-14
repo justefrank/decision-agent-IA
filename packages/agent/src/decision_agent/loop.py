@@ -51,6 +51,7 @@ from decision_agent.prompts import (
     claude_tools,
     prompt_version,
 )
+from decision_agent.report import build_panels, render_recommendations, validate_recommendations
 from decision_agent.state import (
     apply_patch,
     make_pending,
@@ -802,6 +803,17 @@ class _Run:
             allowed_numbers=numbers,
             role=self.role,
         )
+        recs = [str(r).strip() for r in inp.get("recommendations") or [] if str(r).strip()]
+        errs += validate_recommendations(
+            recs,
+            self.registry,
+            used=[e for e in (self.registry.entry(r) for r in result_ids) if e is not None],
+            role=self.role,
+            allowed_years=years,
+            allowed_small_ints=smalls,
+            allowed_counts=counts,
+            allowed_numbers=numbers,
+        )
         if self.a.ablation == "d":  # sans validateur : seules les erreurs qui empêchent le rendu restent
             errs = [
                 e
@@ -818,7 +830,10 @@ class _Run:
             )
         if errs:
             return None, errs
-        return self._finalize(text, result_ids, model_caveats, inp.get("follow_up") or [], primary, state), []
+        msg = self._finalize(text, result_ids, model_caveats, inp.get("follow_up") or [], primary, state)
+        msg.recommendations = render_recommendations(recs, self.registry)
+        msg.facts = self.registry.public_facts()  # inclut les faits cités par les recommandations
+        return msg, []
 
     def _allowed_counts_and_numbers(self) -> tuple[set[int], set[int]]:
         """Comptages (lignes, catégories, régions du référentiel, jours de la période) et numéros de
@@ -904,6 +919,7 @@ class _Run:
                 res.columns, res.rows, additive=additive, truncated=res.truncated, ranking=is_ranking(res)
             )
             msg.evidence = evidence_chain(primary, self.a.semantic)
+        msg.panels = build_panels([e for e in used if e is not None], self.a.semantic)
         data = self.registry.data_entries()
         msg.tables = sorted({t for e in data for t in e.result.tables})
         sqls = [e.result.sql for e in data if e.result.sql]

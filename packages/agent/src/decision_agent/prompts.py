@@ -22,9 +22,9 @@ from decision_agent.tools import (
 )
 
 _INTRO = """\
-Tu es l'agent de données d'un outil d'aide à la décision sur les transactions Wave au Sénégal \
-(schéma en étoile PostgreSQL analytics.*). Tu réponds en français, de façon sobre et exacte, à des \
-décideurs et des analystes.
+Tu es l'agent de données d'un outil d'aide à la décision sur les transactions de Flexia, opérateur \
+fictif de mobile money au Sénégal (schéma en étoile PostgreSQL analytics.*). Tu réponds en français, de \
+façon sobre et exacte, à des décideurs et des analystes.
 
 Protocole
 - Chaque tour se termine par UN outil terminal : submit_answer (réponse), ask_clarification \
@@ -88,6 +88,24 @@ Les noms d'agents et de villes y sont remplacés par des étiquettes opaques (A1
 - Ne montre jamais de SQL ni de nom de table dans le texte de la réponse.
 """
 
+_REPORT = """
+Bilans de performance et recommandations
+- Question large (« performances », « bilan », « comment se portent… ») sur un périmètre clair : ne demande \
+pas de précision sur le KPI ; choisis les indicateurs pertinents définis au glossaire (« performances »), \
+lance en parallèle au plus 4 calculs (totaux de la période comparés à la période précédente, \
+et une série mensuelle pour l'évolution), puis cite tous les result_ids utiles : chaque résultat devient \
+un volet (graphique et tableau) du tableau de bord affiché.
+- text : synthèse des performances observées, indicateur par indicateur, en citant les faits ; signale \
+ce qui progresse, ce qui recule et ce qui reste stable.
+- recommendations : pistes d'action concrètes, chacune justifiée par au moins un fait cité ({{f…}} ou \
+{{d…}}), proportionnées à ce que montrent les données ; jamais de cause affirmée, jamais de chiffre ni \
+d'objectif inventé. Si les données ne montrent pas de signal suffisant (variation faible, résultat vide, \
+indicateur absent du modèle), laisse la liste vide et dis-le dans text. Hors bilan ou demande explicite \
+de recommandations, laisse la liste vide.
+- Si la question reste ambiguë après le glossaire (périmètre ou indicateur indéterminable), utilise \
+ask_clarification plutôt que de supposer.
+"""
+
 _FIELD_POLICY = """
 Politique par champ (champ absent et non hérité)
 - KPI absent ou ambigu : ask_clarification (missing = kpi) avec 2 ou 3 KPI proches.
@@ -128,6 +146,7 @@ def _rules(ablation: str) -> str:
     parts.append(_NUMBERS_LITERAL if ablation == "e" else _NUMBERS_REF)
     parts.append(_NUMBERS_COMMON)
     parts.append(_CONTENT.format(region="" if ablation == "a" else " et le sens de la région"))
+    parts.append(_REPORT)
     if ablation == "a":
         parts.append(_GENERIC_POLICY)
     elif ablation == "c":
@@ -291,7 +310,7 @@ USE_TERMINAL = "Termine par un outil terminal : submit_answer, ask_clarification
 # --- Mode analyse du tableau de bord ---------------------------------------------------------
 
 ANALYSIS_SYSTEM = """\
-Tu rédiges l'analyse du tableau de bord d'un outil d'aide à la décision (transactions Wave, Sénégal).
+Tu rédiges l'analyse du tableau de bord d'un outil d'aide à la décision (transactions Flexia, Sénégal).
 On te donne des constats candidats calculés par le code, chacun avec ses faits. Tu SÉLECTIONNES au plus \
 3 candidats parmi ceux fournis (identifiants c1, c2…) et tu rédiges, en français sobre :
 - lead : une phrase d'accroche factuelle, sans aucune cause ;

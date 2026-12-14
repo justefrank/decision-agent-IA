@@ -226,7 +226,13 @@ def test_tool_schemas_are_strict():
                 if "minItems" in node:
                     assert node["minItems"] in (0, 1), path
     submit = next(t for t in CLAUDE_TOOLS if t["name"] == "submit_answer")
-    assert set(submit["input_schema"]["properties"]) == {"text", "result_ids", "caveats", "follow_up"}
+    assert set(submit["input_schema"]["properties"]) == {
+        "text",
+        "result_ids",
+        "caveats",
+        "recommendations",
+        "follow_up",
+    }
 
 
 def test_prompt_is_stable(semantic):

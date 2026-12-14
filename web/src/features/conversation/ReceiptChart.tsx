@@ -18,7 +18,10 @@ function shortDate(x: string): string {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-export function ReceiptChart({ message }: { message: Message }) {
+/** Ce qu'il faut pour dessiner : le message entier, ou un volet d'une réponse multi-indicateurs. */
+export type ChartSource = Partial<Pick<Message, 'chart' | 'table' | 'period' | 'truncated'>>;
+
+export function ReceiptChart({ message }: { message: ChartSource }) {
   const { chart, table } = message;
   if (!table || table.rows.length === 0) return null;
   const cols = table.columns;
@@ -120,7 +123,7 @@ export function ReceiptChart({ message }: { message: Message }) {
       columns={columns}
       rows={rows as Cell[][]}
       format={format}
-      truncated={message.truncated}
+      truncated={message.truncated ?? false}
       defaultSort={defaultSort}
     />
   );

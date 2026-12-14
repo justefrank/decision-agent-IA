@@ -115,6 +115,7 @@ def submit(
     result_ids: list[str] | None = None,
     caveats: list[str] | None = None,
     follow_up: list[str] | None = None,
+    recommendations: list[str] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     return (
         "submit_answer",
@@ -122,6 +123,7 @@ def submit(
             "text": text,
             "result_ids": result_ids or [],
             "caveats": caveats or [],
+            "recommendations": recommendations or [],
             "follow_up": follow_up or [],
         },
     )

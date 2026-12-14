@@ -20,7 +20,7 @@ function Welcome({ onAsk }: { onAsk: (q: string) => void }) {
     <section className="cv-welcome" aria-labelledby="cv-welcome-t">
       <h2 id="cv-welcome-t">Posez votre question, le chiffre arrive avec sa preuve</h2>
       <p>
-        Interrogez les transactions Wave Sénégal en français. Chaque chiffre est calculé sur les données, jamais deviné,
+        Interrogez les transactions Flexia en français. Chaque chiffre est calculé sur les données, jamais deviné,
         et vous voyez d’où il vient.
       </p>
       <h3>Pour commencer</h3>

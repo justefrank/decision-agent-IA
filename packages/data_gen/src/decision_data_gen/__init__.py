@@ -1,4 +1,4 @@
-"""Générateur de données synthétiques Wave (Sénégal) pour le schéma raw."""
+"""Générateur de données synthétiques Flexia (opérateur fictif, Sénégal) pour le schéma raw."""
 
 from .generate import Dataset, generate
 from .serialize import data_hash

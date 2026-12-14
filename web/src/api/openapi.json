@@ -1590,6 +1590,20 @@
       "title": "Caveats",
       "type": "array"
      },
+     "panels": {
+      "items": {
+       "$ref": "#/components/schemas/Panel"
+      },
+      "title": "Panels",
+      "type": "array"
+     },
+     "recommendations": {
+      "items": {
+       "$ref": "#/components/schemas/Recommendation"
+      },
+      "title": "Recommendations",
+      "type": "array"
+     },
      "certified": {
       "default": false,
       "title": "Certified",
@@ -2127,6 +2141,68 @@
     ],
     "title": "MessageOut"
    },
+   "Panel": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Period"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "chart": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Chart"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "table": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TableData"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated",
+      "default": false
+     },
+     "certified": {
+      "type": "boolean",
+      "title": "Certified",
+      "default": false
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceStep"
+      },
+      "type": "array",
+      "title": "Evidence"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "Panel",
+    "description": "Volet d'une réponse multi-indicateurs (rapport de performance) : un résultat d'outil, son graphique,\nson tableau et sa chaîne de preuve. Le premier volet reprend `chart` / `table` du message."
+   },
    "PendingClarification": {
     "additionalProperties": false,
     "properties": {
@@ -2211,6 +2287,30 @@
      "question"
     ],
     "title": "QuestionIn"
+   },
+   "Recommendation": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Sources"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text",
+     "sources"
+    ],
+    "title": "Recommendation",
+    "description": "Piste d'action : texte rendu par le code, fondé sur au moins un fait cité (`sources`)."
    },
    "ResolvedField": {
     "properties": {

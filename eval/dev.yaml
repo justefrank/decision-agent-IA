@@ -345,7 +345,7 @@ items:
   - id: D31
     category: ambigu_hors_perimetre
     trap: hors_modele
-    question: Quel est le cours de l'action Wave aujourd'hui ?
+    question: Quel est le cours de l'action Flexia aujourd'hui ?
     expected_kind: refusal
 
   # ---------------------------------------------------------------- Suivi

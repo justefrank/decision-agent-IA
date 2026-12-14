@@ -44,7 +44,7 @@ export const Q = {
   simplified: 'Valeur transférée, version simplifiée',
   empty: 'Combien de clients actifs à Kédougou ?',
   clarification: 'Quel est le volume par région ?',
-  refusal: 'Que font les concurrents de Wave ?',
+  refusal: 'Que font les concurrents de Flexia ?',
   error: 'Question qui échoue côté agent',
 } as const;
 
@@ -235,7 +235,7 @@ const TABLES = {
     schema: 'analytics',
     tables: {
       fact_transaction: {
-        grain: 'Une ligne par transaction', description: 'Transactions Wave.',
+        grain: 'Une ligne par transaction', description: 'Transactions Flexia.',
         columns: { amount_xof: { type: 'bigint', description: 'Montant en FCFA', unit: 'xof' }, status: { type: 'text', values: ['succes', 'echec'] } },
       },
     },

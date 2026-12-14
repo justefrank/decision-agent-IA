@@ -160,6 +160,17 @@ SUBMIT_ANSWER = {
                 "description": "Résultats (r1, r2…) qui fondent la réponse ; le premier est affiché.",
             },
             "caveats": {"type": "array", "items": {"type": "string", "enum": CAVEATS}},
+            "recommendations": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": (
+                    "0 à 3 pistes d'action (≤ 300 caractères chacune), seulement si la question demande un "
+                    "bilan, des performances ou des recommandations ET que les résultats montrent un signal "
+                    "(variation, écart entre segments, taux d'échec). Chaque piste cite au moins un fait "
+                    "{{f…}} ou {{d…}} qui la justifie, sans nombre en clair ni cause affirmée. Liste vide si "
+                    "les données ne suffisent pas : ne jamais inventer."
+                ),
+            },
             "follow_up": {
                 "type": "array",
                 "items": {"type": "string"},
