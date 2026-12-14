@@ -79,8 +79,12 @@ def test_chart_rules():
         _cols(("region", "dimension", None), ("v", "measure", "count")), [[f"r{i}", i] for i in range(10)]
     )
     assert bars.type == "bar"
-    table = choose_chart(
+    regions = choose_chart(  # les 14 régions du Sénégal : un graphique, pas un tableau
         _cols(("region", "dimension", None), ("v", "measure", "count")), [[f"r{i}", i] for i in range(14)]
+    )
+    assert regions.type == "bar"
+    table = choose_chart(  # au-delà de 20 catégories (top 50 agents) : tableau
+        _cols(("agent", "dimension", None), ("v", "measure", "count")), [[f"a{i}", i] for i in range(21)]
     )
     assert table.type == "table"
     donut = choose_chart(
@@ -91,11 +95,27 @@ def test_chart_rules():
         _cols(("type", "dimension", None), ("v", "measure", "ratio")), [["a", 0.1], ["b", 0.2]], additive=True
     )
     assert not_donut.type == "bar"  # un taux n'est pas une répartition
+    # plusieurs KPI par région : barres du premier (unités différentes : pas d'axe commun)
     multi = choose_chart(
         _cols(("region", "dimension", None), ("a", "measure", "count"), ("b", "measure", "xof")),
-        [["x", 1, 2]],
+        [["x", 1, 2], ["y", 3, 4]],
     )
-    assert multi.type == "table"
+    assert (multi.type, multi.x, multi.y) == ("bar", "region", ["a"])
+    by_region_monthly = choose_chart(  # évolution par région (≤ 4 séries) : courbes
+        _cols(("mois", "time", None), ("region", "dimension", None), ("v", "measure", "count")),
+        [[f"2026-0{m}-01", r, m] for m in (7, 8, 9) for r in ("Dakar", "Thiès")],
+    )
+    assert (by_region_monthly.type, by_region_monthly.series) == ("line", "region")
+    crossed = choose_chart(  # deux découpages, le second à deux valeurs : barres groupées
+        _cols(("region", "dimension", None), ("segment", "dimension", None), ("v", "measure", "count")),
+        [[r, s, 1] for r in ("Dakar", "Thiès", "Kolda") for s in ("particulier", "commercant")],
+    )
+    assert (crossed.type, crossed.x, crossed.series) == ("bar", "region", "segment")
+    too_many_series = choose_chart(
+        _cols(("mois", "time", None), ("region", "dimension", None), ("v", "measure", "count")),
+        [["2026-07-01", f"r{i}", i] for i in range(6)],
+    )
+    assert too_many_series.type == "table"
 
 
 def test_template_answer_is_correct_by_construction(semantic):
