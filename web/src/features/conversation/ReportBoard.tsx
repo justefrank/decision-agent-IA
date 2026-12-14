@@ -1,31 +1,45 @@
 /**
- * Réponse de type tableau de bord : un volet par indicateur calculé (graphique, tableau, origine), puis
- * les pistes d'action, chacune suivie des faits qui la fondent. Rien n'est calculé ici : le serveur a
- * choisi les graphiques et vérifié que chaque piste cite au moins un fait.
+ * Réponse de type tableau de bord (bilan) : cartes indicateurs, graphiques, synthèse, pistes d'action et
+ * origine des calculs. Rien n'est calculé ici : le serveur rend les valeurs et les évolutions, choisit les
+ * graphiques et vérifie que chaque piste cite au moins un fait.
  */
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
-import type { Fact, Panel, Recommendation } from '@/api/types';
-import { fmtByUnit } from '@/shared/format';
+import type { EvidenceStep, Fact, KpiTile, Panel, Recommendation } from '@/api/types';
 import { Icon } from '@/shared/ui';
 
-import { EVIDENCE_LABEL } from './copy';
+import { ChevronGlyph } from './glyphs';
 import { ReceiptChart } from './ReceiptChart';
 
-function KpiFigures({ panel }: { panel: Panel }) {
-  const cols = panel.table?.columns ?? [];
-  const row = panel.table?.rows[0] ?? [];
-  const measures = cols.map((c, i) => ({ c, v: row[i] })).filter(({ c }) => c.role === 'measure');
-  if (!measures.length) return null;
+const TREND_ARROW = { hausse: '↑', baisse: '↓', stable: '→' } as const;
+const TREND_WORD = { hausse: 'en hausse', baisse: 'en baisse', stable: 'stable' } as const;
+const TONE_WORD = { favorable: 'évolution favorable', defavorable: 'évolution défavorable', neutre: '' } as const;
+
+function Tile({ tile }: { tile: KpiTile }) {
+  const tone = tile.tone ?? 'neutre';
   return (
-    <dl className="cv-panel-kpis">
-      {measures.map(({ c, v }) => (
-        <div key={c.name}>
-          <dt>{c.label ?? c.name}</dt>
-          <dd className="num">{typeof v === 'number' ? fmtByUnit(v, c.unit ?? null) : '—'}</dd>
-        </div>
+    <li className="cv-tile" data-tone={tone}>
+      <p className="cv-tile-label">{tile.label}</p>
+      <p className="cv-tile-value num">{tile.value}</p>
+      {tile.delta && tile.trend ? (
+        <p className="cv-tile-delta">
+          <span className="cv-tile-badge num" aria-label={`${TREND_WORD[tile.trend]} de ${tile.delta}${TONE_WORD[tone] ? `, ${TONE_WORD[tone]}` : ''}`}>
+            <span aria-hidden="true">{TREND_ARROW[tile.trend]}</span> {tile.delta}
+          </span>
+          <span className="cv-tile-prev">avant : {tile.previous}</span>
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+export function KpiTiles({ tiles }: { tiles: KpiTile[] }) {
+  return (
+    <ul className="cv-tiles" aria-label="Indicateurs clés">
+      {tiles.map((t) => (
+        <Tile key={t.metric} tile={t} />
       ))}
-    </dl>
+    </ul>
   );
 }
 
@@ -36,25 +50,30 @@ function PanelCard({ panel }: { panel: Panel }) {
       <header className="cv-panel-head">
         <h3 id={titleId}>{panel.title}</h3>
         {panel.period?.label ? <p>{panel.period.label}</p> : null}
+        {panel.certified === false ? <p>Calcul ad hoc</p> : null}
       </header>
-      {panel.chart?.type === 'kpi' ? <KpiFigures panel={panel} /> : <ReceiptChart message={panel} />}
-      {panel.evidence?.length ? (
-        <p className="cv-panel-proof">
-          {panel.evidence.map((e) => `${EVIDENCE_LABEL[e.kind]} : ${e.label}`).join(' · ')}
-          {panel.certified ? null : ' · calcul ad hoc'}
-        </p>
-      ) : null}
+      <ReceiptChart message={panel} />
     </section>
   );
 }
 
 export function PanelGrid({ panels }: { panels: Panel[] }) {
   return (
-    <div className="cv-board" role="group" aria-label="Tableau de bord de la réponse">
+    <div className="cv-board" role="group" aria-label="Graphiques du bilan">
       {panels.map((p, i) => (
         <PanelCard key={`${i}-${p.title}`} panel={p} />
       ))}
     </div>
+  );
+}
+
+export function Synthesis({ text }: { text: string }) {
+  const titleId = useId();
+  return (
+    <section className="cv-synthesis" aria-labelledby={titleId}>
+      <h3 id={titleId}>Synthèse</h3>
+      <p className="cv-text">{text}</p>
+    </section>
   );
 }
 
@@ -83,5 +102,26 @@ export function Recommendations({ items, facts }: { items: Recommendation[]; fac
         })}
       </ol>
     </section>
+  );
+}
+
+/** Origine de chacun des calculs, repliée par défaut : un bilan en compte plusieurs. */
+export function ReportOrigin({ steps }: { steps: EvidenceStep[] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="cv-sql">
+      <button type="button" className="cv-sql-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <ChevronGlyph />
+        Origine des calculs
+      </button>
+      {open ? (
+        <ul id={id} className="cv-origin">
+          {steps.map((s, i) => (
+            <li key={i}>{s.label}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

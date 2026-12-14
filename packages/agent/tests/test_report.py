@@ -62,10 +62,12 @@ async def test_report_has_one_panel_per_result_and_grounded_recommendations(sema
     )
     msg = await _answer(agent, "Performances des paiements sur les trois derniers mois ?")
     assert msg.kind == "answer", msg.text
-    assert len(msg.panels) == 2
-    assert msg.panels[0].title.startswith("Volume de transactions")
-    assert msg.panels[1].title.startswith("Revenus de frais")
-    assert all(p.chart is not None and p.table is not None and p.evidence for p in msg.panels)
+    # deux totaux comparés : deux cartes indicateurs, aucun graphique (pas de série ni de découpage)
+    assert msg.panels == []
+    vol, fees = msg.kpis
+    assert (vol.label, vol.value, vol.previous) == ("Volume de transactions", "900", "1\u202f000")
+    assert (vol.delta, vol.trend, vol.tone) == ("\u221210,0\u202f%", "baisse", "defavorable")
+    assert (fees.trend, fees.tone) == ("hausse", "favorable")
     [rec] = msg.recommendations
     assert rec.sources == ["d2"]
     assert "{{" not in rec.text and "10,0\u202f%" in rec.text
@@ -128,3 +130,76 @@ async def test_single_result_answer_has_no_panels(semantic, settings):
     tools = FakeToolClient({"query_metric": kpi_result({"revenus_frais": 1_000_000})})
     msg = await _answer(Agent(llm, tools, semantic, settings), "Revenus de frais ?")
     assert msg.panels == [] and msg.recommendations == []
+
+
+async def test_failure_rate_rise_is_unfavourable_and_series_become_panels(semantic, settings):
+    from decision_agent.testing import group_result
+
+    llm = ScriptedClient(
+        [
+            tool_step(
+                ("query_metric", qm_input(["taux_echec"], compare_to="previous_period")),
+                ("query_metric", qm_input(["revenus_frais"], group_by=["type"])),
+            ),
+            tool_step(submit("Le taux d'échec passe à {{f1}}.", ["r1", "r2"])),
+        ]
+    )
+    tools = FakeToolClient(
+        {
+            "query_metric": [
+                compare_result({"taux_echec": 0.104}, {"taux_echec": 0.084}),
+                group_result("type", "revenus_frais", {"paiement": 10, "retrait": 20}),
+            ]
+        }
+    )
+    msg = await _answer(Agent(llm, tools, semantic, settings), "Bilan ?")
+    [tile] = msg.kpis
+    assert (tile.value, tile.delta, tile.trend, tile.tone) == (
+        "10,4\u202f%",
+        "+2,0\u202fpts",
+        "hausse",
+        "defavorable",
+    )
+    [panel] = msg.panels
+    assert panel.title.startswith("Revenus de frais par type") and panel.chart is not None
+
+
+async def test_multi_metric_series_gives_one_chart_per_metric(semantic, settings):
+    from decision_core.models import ColumnInfo, ToolResult
+
+    series = ToolResult(
+        tool="query_metric",
+        ok=True,
+        columns=[
+            ColumnInfo(name="mois", type="date", role="time", unit="date"),
+            ColumnInfo(name="volume_transactions", type="bigint", role="measure", unit="count"),
+            ColumnInfo(name="revenus_frais", type="numeric", role="measure", unit="xof"),
+        ],
+        rows=[["2026-07-01", 363, 76030], ["2026-08-01", 367, 51945], ["2026-09-01", 359, 57500]],
+        row_count=3,
+        certified=True,
+        params={"metrics": ["volume_transactions", "revenus_frais"], "grain": "month"},
+    )
+    llm = ScriptedClient(
+        [
+            tool_step(
+                ("query_metric", qm_input(["volume_transactions"], compare_to="previous_period")),
+                ("query_metric", qm_input(["volume_transactions", "revenus_frais"], grain="month")),
+            ),
+            tool_step(submit("Le volume atteint {{f1}}.", ["r1", "r2"])),
+        ]
+    )
+    tools = FakeToolClient(
+        {
+            "query_metric": [
+                compare_result({"volume_transactions": 1089}, {"volume_transactions": 1047}),
+                series,
+            ]
+        }
+    )
+    msg = await _answer(Agent(llm, tools, semantic, settings), "Bilan ?")
+    assert [p.title for p in msg.panels] == ["Volume de transactions par mois", "Revenus de frais par mois"]
+    assert [[c.name for c in p.table.columns] for p in msg.panels] == [
+        ["mois", "volume_transactions"],
+        ["mois", "revenus_frais"],
+    ]

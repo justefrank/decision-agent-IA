@@ -30,11 +30,10 @@ export function LineChart({ title, summary, series, formatY, formatX = (x) => x 
   const values = list.flatMap((s) => s.points.map((p) => p.y).filter((v): v is number => v !== null));
   const max = Math.max(0, ...values);
   const min = Math.min(0, ...values);
-  const dmin = values.length ? Math.min(...values) : 0;
-  const tight = dmin > 0 && dmin > 0.4 * max; // courbe quasi plate : on resserre l'axe pour voir l'évolution
-  const span = max - dmin || max * 0.1 || 1;
-  const top = tight ? max + span * 0.25 : niceMax(max);
-  const bottom = tight ? Math.max(0, dmin - span * 0.25) : min < 0 ? -niceMax(-min) : 0;
+  // Axe toujours ancré à zéro : resserrer l'axe ferait paraître forte une variation de quelques pour cent
+  // (363, 367, 359 transactions). Le sens de l'évolution reste lisible dans la synthèse et les cartes.
+  const top = niceMax(max);
+  const bottom = min < 0 ? -niceMax(-min) : 0;
   const iw = Math.max(40, width - PAD.left - PAD.right);
   const ih = H - PAD.top - PAD.bottom;
   const sx = (i: number) => PAD.left + (xs.length <= 1 ? iw / 2 : (i / (xs.length - 1)) * iw);

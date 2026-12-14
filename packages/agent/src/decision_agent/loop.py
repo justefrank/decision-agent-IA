@@ -51,7 +51,7 @@ from decision_agent.prompts import (
     claude_tools,
     prompt_version,
 )
-from decision_agent.report import build_panels, render_recommendations, validate_recommendations
+from decision_agent.report import build_report, render_recommendations, validate_recommendations
 from decision_agent.state import (
     apply_patch,
     make_pending,
@@ -919,7 +919,10 @@ class _Run:
                 res.columns, res.rows, additive=additive, truncated=res.truncated, ranking=is_ranking(res)
             )
             msg.evidence = evidence_chain(primary, self.a.semantic)
-        msg.panels = build_panels([e for e in used if e is not None], self.a.semantic)
+        msg.kpis, msg.panels = build_report([e for e in used if e is not None], self.a.semantic)
+        if msg.kpis or msg.panels:  # bilan : origine de chacun des calculs, sans doublon
+            steps = [s for e in used if e is not None for s in evidence_chain(e, self.a.semantic)]
+            msg.evidence = list({(s.kind, s.label): s for s in steps}.values())
         data = self.registry.data_entries()
         msg.tables = sorted({t for e in data for t in e.result.tables})
         sqls = [e.result.sql for e in data if e.result.sql]

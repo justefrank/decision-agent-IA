@@ -19,6 +19,12 @@ describe('LineChart', () => {
     expect(within(table).getByRole('columnheader', { name: 'Août' })).toBeInTheDocument();
     expect(within(table).getAllByText('—')).toHaveLength(1); // valeur absente : jamais un zéro inventé
   });
+  it('ancre l’axe à zéro : une série quasi stable ne paraît pas fortement variable', () => {
+    const flat = [{ name: 'Volume', points: [{ x: '2026-07', y: 363 }, { x: '2026-08', y: 367 }, { x: '2026-09', y: 359 }] }];
+    const { container } = render(<LineChart title="Volume" summary="s" series={flat} formatY={(v) => String(v)} />);
+    const ticks = [...container.querySelectorAll('.ch-tick')].map((t) => t.textContent);
+    expect(ticks.slice(0, 3)).toEqual(['0', '250', '500']); // axe vertical (puis libellés des mois)
+  });
   it('la légende donne la dernière valeur de chaque série', () => {
     render(<LineChart title="Valeur" summary="s" series={series} formatY={f} />);
     const legend = within(screen.getByRole('list'));

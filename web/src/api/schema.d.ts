@@ -439,6 +439,8 @@ export interface components {
             facts?: components["schemas"]["Fact"][];
             /** Caveats */
             caveats?: string[];
+            /** Kpis */
+            kpis?: components["schemas"]["KpiTile"][];
             /** Panels */
             panels?: components["schemas"]["Panel"][];
             /** Recommendations */
@@ -641,6 +643,31 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * KpiTile
+         * @description Carte indicateur d'un bilan : valeur de la période, valeur précédente et évolution, rendues par le
+         *     code depuis un résultat d'outil (jamais écrites par le modèle).
+         */
+        KpiTile: {
+            /** Metric */
+            metric: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Previous */
+            previous?: string | null;
+            /** Delta */
+            delta?: string | null;
+            /** Trend */
+            trend?: ("hausse" | "baisse" | "stable") | null;
+            /**
+             * Tone
+             * @default neutre
+             * @enum {string}
+             */
+            tone: "favorable" | "defavorable" | "neutre";
         };
         /** MessageOut */
         MessageOut: {

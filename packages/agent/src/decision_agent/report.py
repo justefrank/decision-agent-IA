@@ -9,21 +9,25 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from decision_core.models import Panel, Recommendation
+from decision_core.models import KpiTile, Panel, Recommendation, TableData
 
 from decision_agent.facts import FactRegistry, ResultEntry, is_ranking
 from decision_agent.formatting import (
     TEMPLATE_RE,
     choose_chart,
     evidence_chain,
+    format_value,
     render_text,
-    table_from_entry,
 )
 from decision_agent.validator import causal_violations, sql_leak_violations, validate_text
 
 MAX_RECOMMENDATIONS = 3
 MAX_RECOMMENDATION_CHARS = 300
 MAX_PANELS = 4
+MAX_TILES = 6
+# En deçà de cette variation relative (ou de cet écart en points pour un taux), la tendance est « stable ».
+STABLE_PCT = 0.5
+STABLE_PTS = 0.1
 
 _GRAIN_LABEL = {"day": "par jour", "week": "par semaine", "month": "par mois", "quarter": "par trimestre"}
 _COMPARE_LABEL = {
@@ -78,10 +82,10 @@ def render_recommendations(recs: list[str], registry: FactRegistry) -> list[Reco
     return out
 
 
-def panel_title(entry: ResultEntry, semantic: Any) -> str:
+def panel_title(entry: ResultEntry, semantic: Any, metrics: list[str] | None = None) -> str:
     """Titre lisible d'un volet : KPI, découpage, grain et comparaison (jamais de SQL)."""
     params = entry.result.params or {}
-    metrics = params.get("metrics") or []
+    metrics = metrics if metrics is not None else params.get("metrics") or []
     if not metrics:
         purpose = str(params.get("purpose") or "").strip()
         return purpose[:120] or "Calcul ad hoc"
@@ -104,27 +108,114 @@ def panel_title(entry: ResultEntry, semantic: Any) -> str:
     return title
 
 
+def _is_data(e: ResultEntry) -> bool:
+    return e.result.ok and e.result.tool in ("query_metric", "run_query")
+
+
+def _tile_rows(e: ResultEntry) -> tuple[list[Any], list[Any] | None] | None:
+    """(ligne courante, ligne de comparaison) d'un total sans découpage ni série ; None sinon."""
+    res = e.result
+    params = res.params or {}
+    if res.tool != "query_metric" or params.get("group_by") or params.get("grain") not in (None, "none"):
+        return None
+    period_col = next((j for j, c in enumerate(res.columns) if c.role == "period"), None)
+    if period_col is None:
+        return (res.rows[0], None) if len(res.rows) == 1 else None
+    by = {str(r[period_col]): r for r in res.rows}
+    return (by["courante"], by.get("comparaison")) if "courante" in by else None
+
+
+def _tile(metric: str, col_idx: int, cur: list[Any], prev: list[Any] | None, semantic: Any) -> KpiTile:
+    d = semantic.metrics.get(metric, {})
+    unit = str(d.get("unit") or "count")
+    v, p = cur[col_idx], (prev[col_idx] if prev is not None else None)
+    tile = KpiTile(metric=metric, label=str(d.get("label") or metric), value=format_value(v, unit))
+    if p is None or v is None:
+        return tile
+    tile.previous = format_value(p, unit)
+    if unit in ("ratio", "pct"):
+        pts = (float(v) - float(p)) * (100 if unit == "ratio" else 1)
+        tile.delta = format_value(pts, "pp", signed=True)
+        stable = abs(pts) < STABLE_PTS
+        diff = pts
+    elif float(p) != 0:
+        pct = (float(v) - float(p)) / abs(float(p)) * 100
+        tile.delta = format_value(pct, "pct", signed=True)
+        stable = abs(pct) < STABLE_PCT
+        diff = pct
+    else:
+        return tile
+    tile.trend = "stable" if stable else ("hausse" if diff > 0 else "baisse")
+    if not stable:
+        good = (diff > 0) == bool(d.get("higher_is_better", True))
+        tile.tone = "favorable" if good else "defavorable"
+    return tile
+
+
+def build_kpi_tiles(entries: list[ResultEntry], semantic: Any) -> tuple[list[KpiTile], set[str]]:
+    """Cartes indicateurs depuis les totaux (comparés ou non) ; renvoie aussi les résultats ainsi couverts."""
+    tiles: list[KpiTile] = []
+    covered: set[str] = set()
+    seen: set[str] = set()
+    for e in entries:
+        if not _is_data(e):
+            continue
+        rows = _tile_rows(e)
+        if rows is None:
+            continue
+        cur, prev = rows
+        for metric in (e.result.params or {}).get("metrics") or []:
+            j = next((k for k, c in enumerate(e.result.columns) if c.name == metric), None)
+            if j is None or metric in seen or len(tiles) >= MAX_TILES:
+                continue
+            seen.add(metric)
+            tiles.append(_tile(metric, j, cur, prev, semantic))
+        covered.add(e.result_id)
+    return tiles, covered
+
+
+def _panel(
+    e: ResultEntry, semantic: Any, metrics: list[str], cols: list[Any], rows: list[list[Any]]
+) -> Panel:
+    res = e.result
+    additive = bool(metrics) and all(semantic.metrics.get(m, {}).get("additive") for m in metrics)
+    return Panel(
+        title=panel_title(e, semantic, metrics if metrics else None),
+        period=e.period,
+        chart=choose_chart(cols, rows, additive=additive, truncated=res.truncated, ranking=is_ranking(res)),
+        table=TableData(columns=cols, rows=rows),
+        truncated=res.truncated,
+        certified=res.certified,
+        evidence=evidence_chain(e, semantic),
+    )
+
+
 def build_panels(entries: list[ResultEntry], semantic: Any) -> list[Panel]:
-    """Un volet par résultat de données utilisé ; aucun volet s'il n'y en a qu'un (réponse simple)."""
-    data = [e for e in entries if e.result.ok and e.result.tool in ("query_metric", "run_query")]
-    if len(data) < 2:
-        return []
-    panels = []
-    for e in data[:MAX_PANELS]:
+    """Un graphique par résultat de données (séries, découpages) ; les totaux vont dans les cartes. Un
+    résultat à plusieurs KPI donne un graphique par KPI : des unités ou des ordres de grandeur différents
+    (volume, montants, taux) ne partagent jamais un axe."""
+    panels: list[Panel] = []
+    for e in (e for e in entries if _is_data(e)):
         res = e.result
-        metrics = (res.params or {}).get("metrics") or []
-        additive = bool(metrics) and all(semantic.metrics.get(m, {}).get("additive") for m in metrics)
-        panels.append(
-            Panel(
-                title=panel_title(e, semantic),
-                period=e.period,
-                chart=choose_chart(
-                    res.columns, res.rows, additive=additive, truncated=res.truncated, ranking=is_ranking(res)
-                ),
-                table=table_from_entry(e),
-                truncated=res.truncated,
-                certified=res.certified,
-                evidence=evidence_chain(e, semantic),
-            )
-        )
-    return panels
+        metrics = [
+            m for m in (res.params or {}).get("metrics") or [] if any(c.name == m for c in res.columns)
+        ]
+        if len(metrics) < 2:
+            panels.append(_panel(e, semantic, metrics, list(res.columns), [list(r) for r in res.rows]))
+            continue
+        for m in metrics:
+            keep = [j for j, c in enumerate(res.columns) if c.role != "measure" or c.name == m]
+            cols = [res.columns[j] for j in keep]
+            rows = [[r[j] for j in keep] for r in res.rows]
+            panels.append(_panel(e, semantic, [m], cols, rows))
+    return panels[:MAX_PANELS]
+
+
+def build_report(entries: list[ResultEntry], semantic: Any) -> tuple[list[KpiTile], list[Panel]]:
+    """Mise en forme de tableau de bord dès que la réponse repose sur au moins deux résultats de données ;
+    une réponse simple (un seul résultat) garde son affichage habituel."""
+    data = [e for e in entries if _is_data(e)]
+    if len(data) < 2:
+        return [], []
+    tiles, covered = build_kpi_tiles(data, semantic)
+    return tiles, build_panels([e for e in data if e.result_id not in covered], semantic)

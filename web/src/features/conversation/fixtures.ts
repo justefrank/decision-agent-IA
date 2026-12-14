@@ -75,8 +75,15 @@ export const reportAnswer: AssistantMessage = mk({
     { id: 'f1', value: 90000, unit: 'count', label: 'Volume de transactions', result_index: 0, rendered: '90 000' },
     { id: 'd2', value: -10, unit: 'pct', label: 'Variation du volume', result_index: null, rendered: '−10,0 %' },
   ],
+  kpis: [
+    { metric: 'volume_transactions', label: 'Volume de transactions', value: '90 000', previous: '100 000', delta: '−10,0 %', trend: 'baisse', tone: 'defavorable' },
+    { metric: 'taux_echec', label: 'Taux d’échec', value: '10,4 %', previous: '8,4 %', delta: '+2,0 pts', trend: 'hausse', tone: 'defavorable' },
+  ],
+  evidence: [
+    { kind: 'filtre', label: 'Type de transaction : paiement' },
+    { kind: 'periode', label: 'Période : juillet à septembre 2026, comparée à avril à juin 2026' },
+  ],
   panels: [
-    { title: 'Volume de transactions', period: null, chart: { type: 'kpi', x: null, y: ['volume_transactions'], series: null }, table: { columns: [VOL], rows: [[90000]] }, truncated: false, certified: true, evidence: [{ kind: 'filtre', label: 'Type : paiement' }] },
     {
       title: 'Revenus de frais par mois',
       period: null,

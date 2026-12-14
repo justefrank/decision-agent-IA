@@ -15,6 +15,7 @@ export type EvidenceStep = S['EvidenceStep'];
 export type Chart = S['Chart'];
 export type TableData = S['TableData'];
 export type Panel = S['Panel'];
+export type KpiTile = S['KpiTile'];
 export type Recommendation = S['Recommendation'];
 export type ColumnInfo = S['ColumnInfo'];
 export type PendingClarification = S['PendingClarification'];
