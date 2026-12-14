@@ -90,7 +90,7 @@ def build_server(service: ToolService) -> MCPServer:
     server: MCPServer = MCPServer(
         name="decision-mcp-server",
         version="0.5.0",
-        instructions="Outils de données en lecture seule sur le schéma analytics (Wave, données "
+        instructions="Outils de données en lecture seule sur le schéma analytics (Flexia, données "
         "synthétiques).",
     )
 

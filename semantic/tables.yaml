@@ -5,7 +5,7 @@ schema: analytics
 tables:
   fact_transaction:
     grain: une transaction
-    description: Transactions Wave (dépôts, retraits, transferts, paiements), réussies ou échouées.
+    description: Transactions Flexia (dépôts, retraits, transferts, paiements), réussies ou échouées.
     columns:
       transaction_id: {type: bigint, description: Identifiant de la transaction, key: primary}
       client_id: {type: integer, description: Client émetteur, references: dim_client.client_id}

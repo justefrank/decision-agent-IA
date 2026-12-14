@@ -16,7 +16,7 @@ Le produit répond avec des chiffres qu'on doit pouvoir vérifier. Le vocabulair
 | Mouvement | Un seul : le chiffre clé d'une réponse qui apparaît. Tout respecte `prefers-reduced-motion` | Le mouvement dit « voici le résultat », pas autre chose |
 | Hiérarchie | Chiffres clés très grands, texte courant sobre, code en mono réservé au SQL et aux identifiants | Contraste d'échelle fort |
 | Écarts | Hausse/baisse portées par une icône, le signe + / − et un texte masqué pour les lecteurs d'écran ; la couleur n'est jamais seule | WCAG 2.2 AA |
-| Marque | **Logo repris de la maquette** (pastille cyan avec la mascotte et le mot « wave », `web/src/app/Logo.tsx`) à la demande de l'auteur ; données synthétiques, projet académique. Les bleus des jetons ont été mesurés sur des captures de l'auteur, pas sur un kit de marque officiel | À confirmer avec le kit de Wave si le projet leur est présenté (§8) |
+| Marque | **Flexia**, entreprise fictive : un « F » dont les branches sont les barres d'un graphique (blanc et jaune signal sur bleu de marque, `web/src/app/Logo.tsx`, `web/public/logo.svg`). Le logo et le nom de l'opérateur réel de la première maquette ont été retirés ; seuls les jetons de couleur et de typographie sont conservés | Aucune marque réelle ne doit réapparaître (logo, nom, mascotte) |
 | Thèmes | Clair et sombre conçus séparément ; « système » par défaut, choix mémorisé par navigateur | Pas d'inversion mécanique |
 | Interdits | Cartes identiques avec la même ombre, dégradés décoratifs, étiquettes en majuscules espacées, emoji, numérotation sans séquence réelle, entrées animées sur chaque section | Signes d'un rendu générique |
 
@@ -102,7 +102,7 @@ Tests : Vitest, Testing Library et MSW (comportement observable), Playwright de 
 
 ## 8. À valider
 
-1. **Logo et marque** : le logo vient de la maquette de l'auteur ; les bleus ont été mesurés sur des captures, pas sur un kit officiel. À confirmer avec le kit de Wave si le projet leur est présenté.
+1. **Logo et marque** : Flexia est fictive ; son logo a été dessiné pour le projet. Les bleus des jetons viennent de la maquette d'origine et ne reproduisent aucun kit de marque.
 2. **Pages d'authentification** : aujourd'hui les pages Keycloak par défaut ; un thème Keycloakify aux jetons du produit reste à faire (`infra/keycloak/theme/README.md`).
 3. **Rendu réel** avec une vraie clé Claude : les réponses de l'agent ont été simulées dans les captures et les tests.
 4. **Réponse signalée dans le back-office** : `GET /admin/feedback` ne renvoie pas la réponse ni la chaîne de preuve ; le détail renvoie à la trace d'audit.

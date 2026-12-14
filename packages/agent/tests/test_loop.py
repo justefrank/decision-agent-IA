@@ -456,7 +456,7 @@ async def test_llm_error_without_facts(semantic, settings):
 
 
 async def test_cost_cap(semantic, settings):
-    big = LLMUsage(input_tokens=60_000, output_tokens=1_000)  # ≈ 0,13 $ : au-delà du plafond de 0,10 $
+    big = LLMUsage(input_tokens=120_000, output_tokens=2_000)  # ≈ 0,26 $ : au-delà du plafond de 0,25 $
     llm = ScriptedClient([tool_step(("query_metric", qm_input(["volume_transactions"])), usage=big)])
     tools = FakeToolClient({"query_metric": kpi_result({"volume_transactions": 10})})
     msg, _ = await run(Agent(llm, tools, semantic, settings), "Volume ?")
@@ -504,7 +504,7 @@ def test_compile_metric_args_normalizes(semantic, settings):
 
 def test_limits_from_config(semantic):
     lim = Limits.from_semantic(semantic)
-    assert (lim.llm_calls, lim.tool_calls, lim.sql_fixes_per_query, lim.wall_s) == (6, 8, 2, 30.0)
+    assert (lim.llm_calls, lim.tool_calls, lim.sql_fixes_per_query, lim.wall_s) == (6, 8, 2, 45.0)
 
 
 @pytest.mark.parametrize(

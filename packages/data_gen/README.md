@@ -1,6 +1,6 @@
 # decision-data-gen
 
-Générateur de données synthétiques « Wave Sénégal » pour le schéma `raw` (rôle `dbt_owner`),
+Générateur de données synthétiques « Flexia » (opérateur fictif de mobile money au Sénégal) pour le schéma `raw` (rôle `dbt_owner`),
 chargées par `COPY` en une transaction.
 
 ```bash

@@ -43,7 +43,7 @@ export function RefusalCard({
     <section className="cv-reply" data-kind="refusal" aria-label="Question non traitée">
       <p className="cv-reply-title">Cette question ne peut pas être traitée</p>
       <p className="cv-text">{message.text}</p>
-      <p className="cv-reply-sub">L’outil répond sur les transactions Wave Sénégal : volume, valeur transférée, revenus de frais, clients actifs, agents actifs et taux d’échec, par période, région, type de transaction ou segment. Par exemple :</p>
+      <p className="cv-reply-sub">L’outil répond sur les transactions Flexia (Sénégal) : volume, valeur transférée, revenus de frais, clients actifs, agents actifs et taux d’échec, par période, région, type de transaction ou segment. Par exemple :</p>
       <div className="cv-followups" role="group" aria-label="Questions possibles">
         {suggestions.map((q) => (
           <button key={q} type="button" className="cv-chip" disabled={!active} onClick={() => onAsk(q)}>

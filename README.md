@@ -1,4 +1,4 @@
-# Agent d'aide à la décision (Wave, données synthétiques)
+# Flexia — agent d'aide à la décision (données synthétiques)
 
 Agent conversationnel qui répond en français à des questions de pilotage sur des transactions
 mobile money (dépôts, retraits, transferts, paiements) au Sénégal. Les chiffres viennent d'un

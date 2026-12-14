@@ -1,7 +1,7 @@
 [project]
 name = "decision-data-gen"
 version = "0.5.0"
-description = "Générateur de données synthétiques (transactions Wave, Sénégal) chargées par COPY dans le schéma raw."
+description = "Générateur de données synthétiques (transactions Flexia, opérateur fictif, Sénégal) chargées par COPY dans le schéma raw."
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.1,<3",

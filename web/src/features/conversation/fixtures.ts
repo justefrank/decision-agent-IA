@@ -1,4 +1,4 @@
-/** Réponses réalistes (chiffres plausibles pour Wave Sénégal) : tests Vitest et captures Playwright. */
+/** Réponses réalistes (chiffres plausibles pour Flexia, Sénégal) : tests Vitest et captures Playwright. */
 import type { AssistantMessage, ConversationDetail, ConversationOut, StepEvent } from '@/api/types';
 
 const NULL_STATE: AssistantMessage['resolved_state'] = {
@@ -59,6 +59,35 @@ export const kpiAnswer: AssistantMessage = mk({
   ],
   follow_up: ['Et par région ?', 'Comment évolue cette valeur depuis trois mois ?'],
   sql: [SQL_TEXT],
+});
+
+const VOL = { name: 'volume_transactions', type: 'bigint', role: 'measure', unit: 'count', label: 'Volume de transactions', free_text: false } as const;
+const FEES = { name: 'revenus_frais', type: 'numeric', role: 'measure', unit: 'xof', label: 'Revenus de frais', free_text: false } as const;
+const MONTH = { name: 'mois', type: 'date', role: 'time', unit: 'date', label: 'Mois', free_text: false } as const;
+
+/** Bilan multi-indicateurs : deux volets et une piste d'action fondée sur un fait. */
+export const reportAnswer: AssistantMessage = mk({
+  text: 'Sur les trois derniers mois, le volume des paiements recule de 10,0 % tandis que les revenus de frais progressent de 10,0 %.',
+  period: { start: '2026-07-01', end: '2026-09-30', label: 'Juillet à septembre 2026' },
+  chart: { type: 'kpi', x: null, y: ['volume_transactions'], series: null },
+  table: { columns: [VOL], rows: [[90000]] },
+  facts: [
+    { id: 'f1', value: 90000, unit: 'count', label: 'Volume de transactions', result_index: 0, rendered: '90 000' },
+    { id: 'd2', value: -10, unit: 'pct', label: 'Variation du volume', result_index: null, rendered: '−10,0 %' },
+  ],
+  panels: [
+    { title: 'Volume de transactions', period: null, chart: { type: 'kpi', x: null, y: ['volume_transactions'], series: null }, table: { columns: [VOL], rows: [[90000]] }, truncated: false, certified: true, evidence: [{ kind: 'filtre', label: 'Type : paiement' }] },
+    {
+      title: 'Revenus de frais par mois',
+      period: null,
+      chart: { type: 'line', x: 'mois', y: ['revenus_frais'], series: null },
+      table: { columns: [MONTH, FEES], rows: [['2026-07-01', 1000000], ['2026-08-01', 1050000], ['2026-09-01', 1100000]] },
+      truncated: false,
+      certified: true,
+      evidence: [],
+    },
+  ],
+  recommendations: [{ text: 'Analyser le parcours de paiement : le volume recule de 10,0 %.', sources: ['d2'] }],
 });
 
 export const lineAnswer: AssistantMessage = mk({
@@ -201,7 +230,7 @@ export const clarificationMsg: AssistantMessage = mk({
 
 export const refusalMsg: AssistantMessage = mk({
   kind: 'refusal',
-  text: 'Les données ne contiennent pas d’informations sur les concurrents de Wave.',
+  text: 'Les données ne contiennent pas d’informations sur les concurrents de Flexia.',
   period: null,
   scope: null,
   certified: false,

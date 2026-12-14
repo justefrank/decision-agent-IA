@@ -1,8 +1,13 @@
-import type { AssistantMessage, EvidenceStep, Fact } from '@/api/types';
+import type { AssistantMessage, EvidenceStep, Fact, Panel, Recommendation } from '@/api/types';
 
 /** Message dont les champs à valeur par défaut sont toujours présents (le schéma les déclare optionnels). */
-export type Message = Omit<AssistantMessage, 'tables' | 'evidence' | 'facts' | 'caveats' | 'follow_up' | 'truncated' | 'certified' | 'simplified'> & {
+export type Message = Omit<
+  AssistantMessage,
+  'tables' | 'evidence' | 'facts' | 'caveats' | 'follow_up' | 'truncated' | 'certified' | 'simplified' | 'panels' | 'recommendations'
+> & {
   tables: string[];
+  panels: Panel[];
+  recommendations: Recommendation[];
   evidence: EvidenceStep[];
   facts: Fact[];
   caveats: string[];
@@ -20,6 +25,8 @@ export function normalize(m: AssistantMessage): Message {
     facts: m.facts ?? [],
     caveats: m.caveats ?? [],
     follow_up: m.follow_up ?? [],
+    panels: m.panels ?? [],
+    recommendations: m.recommendations ?? [],
     truncated: m.truncated ?? false,
     certified: m.certified ?? false,
     simplified: m.simplified ?? false,
@@ -54,6 +61,9 @@ export function copyText(m: Message): string {
   const lines = [m.text.trim()];
   if (m.evidence.length) {
     lines.push('', ...m.evidence.map((e) => `${EVIDENCE_LABEL[e.kind]} : ${e.label}`));
+  }
+  if (m.recommendations.length) {
+    lines.push('', 'Pistes d’action :', ...m.recommendations.map((r) => `- ${r.text}`));
   }
   const notes = caveatSentences(m.caveats);
   if (notes.length) lines.push('', ...notes);

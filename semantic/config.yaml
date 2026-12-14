@@ -9,11 +9,11 @@ agent:
   max_tool_calls: 8
   max_sql_fixes_per_query: 2
   validator_retries: 1
-  wall_seconds: 30
+  wall_seconds: 45              # bilans multi-indicateurs : jusqu'à 4 requêtes et 3 appels au modèle
   rows_to_llm: 50
   history_exchanges: 6
   max_question_chars: 1000
-  cost_cap_usd: 0.10
+  cost_cap_usd: 0.25            # idem (une question simple coûte 0,01 à 0,06 $)
 sql:
   row_limit: 1000              # lignes renvoyées ; 1 001 lues pour détecter `truncated`
   statement_timeout_s: 10

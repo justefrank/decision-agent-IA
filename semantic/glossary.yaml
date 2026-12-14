@@ -34,11 +34,26 @@ terms:
       transactions réussies.
   - term: chiffre d'affaires
     rule: >
-      « chiffre d'affaires », « CA », « revenus » ou « ce que Wave gagne » désignent le KPI revenus_frais
-      (somme des frais des transactions réussies) : c'est le revenu de Wave. Ne pas demander de précision
+      « chiffre d'affaires », « CA », « revenus » ou « ce que Flexia gagne » désignent le KPI revenus_frais
+      (somme des frais des transactions réussies) : c'est le revenu de Flexia. Ne pas demander de précision
       pour ce terme. La valeur transférée est l'argent des clients, pas un revenu : ne l'utiliser que si
       la question parle explicitement de montants ou de valeur transférée. Rappeler dans la réponse que
       le chiffre d'affaires est mesuré par les revenus de frais.
+  - term: services de paiement
+    rule: >
+      « services de paiement », « paiements », « paiements marchands » : transactions de type paiement
+      (filtre type = paiement). Les autres services sont les dépôts, les retraits et les transferts.
+  - term: performances
+    rule: >
+      « performances », « bilan », « comment se porte » un service ou une région, sans indicateur précis :
+      ne pas demander de précision. Retenir le volume de transactions, la valeur transférée, les revenus de
+      frais et le taux d'échec du périmètre demandé (clients actifs en complément), comparés à la période
+      précédente de même longueur, avec une série mensuelle si la période couvre plusieurs mois.
+  - term: trois derniers mois
+    rule: >
+      « trois derniers mois », « dernier trimestre glissant » : période relative 3_derniers_mois (les trois
+      mois calendaires se terminant par le mois de REFERENCE_DATE). De même 6_derniers_mois et
+      12_derniers_mois.
   - term: destinataire
     rule: >
       Le modèle ne contient pas le destinataire d'un transfert : toute question sur les

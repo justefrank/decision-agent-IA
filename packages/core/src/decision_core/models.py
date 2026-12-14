@@ -159,6 +159,26 @@ class TableData(_Model):
     rows: list[list[Any]]
 
 
+class Panel(_Model):
+    """Volet d'une réponse multi-indicateurs (rapport de performance) : un résultat d'outil, son graphique,
+    son tableau et sa chaîne de preuve. Le premier volet reprend `chart` / `table` du message."""
+
+    title: str
+    period: Period | None = None
+    chart: Chart | None = None
+    table: TableData | None = None
+    truncated: bool = False
+    certified: bool = False
+    evidence: list[EvidenceStep] = Field(default_factory=list)
+
+
+class Recommendation(_Model):
+    """Piste d'action : texte rendu par le code, fondé sur au moins un fait cité (`sources`)."""
+
+    text: str
+    sources: list[str] = Field(min_length=1)  # identifiants de faits (f…, d…) cités dans le texte
+
+
 class AssistantMessage(_Model):
     """Message final validé (SYSTEM_DESIGN v5 §5). `sql` est retiré côté serveur pour le décideur."""
 
@@ -174,6 +194,8 @@ class AssistantMessage(_Model):
     evidence: list[EvidenceStep] = Field(default_factory=list)
     facts: list[Fact] = Field(default_factory=list)
     caveats: list[str] = Field(default_factory=list)
+    panels: list[Panel] = Field(default_factory=list)  # ≥ 2 volets : réponse de type tableau de bord
+    recommendations: list[Recommendation] = Field(default_factory=list)
     certified: bool = False
     simplified: bool = False  # True si repli par réponse gabarit
     clarification: PendingClarification | None = None

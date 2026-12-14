@@ -1,4 +1,4 @@
-# Spécification — Agent conversationnel d'aide à la décision (Wave)
+# Spécification — Agent conversationnel d'aide à la décision (Flexia)
 
 Version 5 · MVP, couche métrique compilée, citation par référence, Claude sans température · 2026-10-24
 
@@ -34,7 +34,7 @@ Question de recherche du mémoire : **quelle justesse et quelle sûreté atteint
 - Évaluation complète : jeux test, dev, intention, suivi, sécurité, régression, analyse ; ablations.
 
 ### Exclu
-- Données réelles de Wave et toute donnée personnelle réelle.
+- Données réelles d'un opérateur existant et toute donnée personnelle réelle (Flexia est une entreprise fictive).
 - Écriture dans l'entrepôt par l'agent. Temps réel. Application mobile native.
 - Orchestration multi-agents, RAG, **cache de réponses ou de SQL** (voir AGENTIC_DESIGN §2).
 - Gestion des utilisateurs dans l'application : elle se fait dans la console Keycloak (RF11).

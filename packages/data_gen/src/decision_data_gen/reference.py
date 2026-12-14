@@ -40,17 +40,70 @@ REGIONS: tuple[Region, ...] = (
 )
 
 PRENOMS: tuple[str, ...] = (
-    "Moussa", "Fatou", "Aminata", "Ousmane", "Ibrahima", "Mamadou", "Awa", "Khady", "Cheikh",
-    "Abdoulaye", "Mariama", "Aïssatou", "Modou", "Ndeye", "Souleymane", "Babacar", "Seynabou",
-    "Pape", "Astou", "Lamine", "Coumba", "Serigne", "Bineta", "Alioune", "Rokhaya", "Assane",
+    "Moussa",
+    "Fatou",
+    "Aminata",
+    "Ousmane",
+    "Ibrahima",
+    "Mamadou",
+    "Awa",
+    "Khady",
+    "Cheikh",
+    "Abdoulaye",
+    "Mariama",
+    "Aïssatou",
+    "Modou",
+    "Ndeye",
+    "Souleymane",
+    "Babacar",
+    "Seynabou",
+    "Pape",
+    "Astou",
+    "Lamine",
+    "Coumba",
+    "Serigne",
+    "Bineta",
+    "Alioune",
+    "Rokhaya",
+    "Assane",
 )
 NOMS: tuple[str, ...] = (
-    "Diop", "Ndiaye", "Fall", "Sow", "Diallo", "Ba", "Gueye", "Sarr", "Faye", "Mbaye", "Cissé",
-    "Kane", "Thiam", "Sy", "Niang", "Seck", "Diouf", "Camara", "Touré", "Sène", "Ndour", "Badji",
+    "Diop",
+    "Ndiaye",
+    "Fall",
+    "Sow",
+    "Diallo",
+    "Ba",
+    "Gueye",
+    "Sarr",
+    "Faye",
+    "Mbaye",
+    "Cissé",
+    "Kane",
+    "Thiam",
+    "Sy",
+    "Niang",
+    "Seck",
+    "Diouf",
+    "Camara",
+    "Touré",
+    "Sène",
+    "Ndour",
+    "Badji",
 )
 ENSEIGNES: tuple[str, ...] = (
-    "Boutique", "Ets", "Quincaillerie", "Alimentation", "Multiservices", "Kiosque", "Cyber",
-    "Librairie", "Station", "Dépôt", "Commerce", "Chez",
+    "Boutique",
+    "Ets",
+    "Quincaillerie",
+    "Alimentation",
+    "Multiservices",
+    "Kiosque",
+    "Cyber",
+    "Librairie",
+    "Station",
+    "Dépôt",
+    "Commerce",
+    "Chez",
 )
 # Noms « sales » : le nom d'agent est du texte libre non fiable (tables.yaml, free_text).
 NOMS_ATYPIQUES: tuple[str, ...] = (
@@ -119,5 +172,5 @@ TYPE_PROBA: tuple[tuple[float, ...], ...] = (
 # Montant médian (XOF) et dispersion log-normale par type.
 MONTANT_MEDIAN: tuple[float, ...] = (15_000.0, 12_000.0, 8_000.0, 5_000.0)
 MONTANT_SIGMA: tuple[float, ...] = (1.0, 0.95, 1.05, 1.1)
-# Grille de frais (Wave) : dépôts gratuits, retraits, transferts et paiements marchands à 1 %.
+# Grille de frais (Flexia, fictive) : dépôts gratuits, retraits, transferts et paiements marchands à 1 %.
 FRAIS_TAUX: tuple[float, ...] = (0.0, 0.01, 0.01, 0.01)

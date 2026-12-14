@@ -12,6 +12,7 @@ import { caveatSentences, copyText, EVIDENCE_LABEL, type Message } from './copy'
 import type { FeedbackInput } from './conversationApi';
 import { ChevronGlyph, CopyGlyph } from './glyphs';
 import { ReceiptChart } from './ReceiptChart';
+import { PanelGrid, Recommendations } from './ReportBoard';
 import { ReportDialog } from './ReportDialog';
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -96,7 +97,8 @@ export function AnswerReceipt({
   const notes = caveatSentences(message.caveats);
   const empty = message.caveats.includes('resultat_vide') || (message.chart?.type !== 'kpi' && message.table !== null && message.table !== undefined && message.table.rows.length === 0);
   const period = message.period ? (message.period.label ?? `${fmtDate(message.period.start)} au ${fmtDate(message.period.end)}`) : null;
-  const figure = message.chart?.type === 'kpi' && !empty ? message.facts.find((f) => f.rendered) : undefined;
+  const figure =
+    message.chart?.type === 'kpi' && !empty && message.panels.length < 2 ? message.facts.find((f) => f.rendered) : undefined;
   const sql = message.sql ?? [];
 
   return (
@@ -123,10 +125,16 @@ export function AnswerReceipt({
 
         <p className="cv-text">{message.text}</p>
 
-        {!empty ? (
+        {!empty && message.panels.length > 1 ? (
+          <PanelGrid panels={message.panels} />
+        ) : !empty ? (
           <div className="cv-chart">
             <ReceiptChart message={message} />
           </div>
+        ) : null}
+
+        {message.recommendations.length ? (
+          <Recommendations items={message.recommendations} facts={message.facts} />
         ) : null}
 
         {notes.length ? (

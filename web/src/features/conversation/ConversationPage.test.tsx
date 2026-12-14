@@ -21,6 +21,7 @@ import {
   kpiAnswer,
   lineAnswer,
   refusalMsg,
+  reportAnswer,
 } from './fixtures';
 
 const NEW_ID = '99999999-9999-4999-8999-999999999999';
@@ -132,7 +133,7 @@ describe('Page Questions', () => {
     const calls = mockApi(() => answer(kpiAnswer));
     const user = userEvent.setup();
     renderPage();
-    expect(screen.getByText(/Interrogez les transactions Wave Sénégal/)).toBeInTheDocument();
+    expect(screen.getByText(/Interrogez les transactions Flexia/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quelle est la valeur transférée ce mois-ci ?' }));
     await screen.findByText('1,23 milliard FCFA');
     expect(calls.asked).toEqual(['Quelle est la valeur transférée ce mois-ci ?']);
@@ -154,6 +155,22 @@ describe('Page Questions', () => {
     expect(screen.getByText('Calcul certifié')).toBeInTheDocument();
     expect(screen.getByText('Origine du calcul')).toBeInTheDocument();
     expect(screen.getByText('Transactions réussies')).toBeInTheDocument();
+  });
+
+  it('un bilan affiche un volet par indicateur et des pistes d’action avec leurs faits', async () => {
+    const g = gatedStream(reportAnswer);
+    mockApi(() => g.response);
+    const user = userEvent.setup();
+    renderPage();
+    await ask(user, 'Performances des paiements sur les trois derniers mois ?');
+    g.release();
+    const board = await screen.findByRole('group', { name: 'Tableau de bord de la réponse' });
+    expect(within(board).getByRole('heading', { name: 'Volume de transactions' })).toBeInTheDocument();
+    expect(within(board).getByRole('heading', { name: 'Revenus de frais par mois' })).toBeInTheDocument();
+    expect(within(board).getByText('Type : paiement', { exact: false })).toBeInTheDocument();
+    const recos = screen.getByRole('region', { name: 'Pistes d’action' });
+    expect(within(recos).getByText(/Analyser le parcours de paiement/)).toBeInTheDocument();
+    expect(within(recos).getByText('Fondée sur : Variation du volume (−10,0 %)')).toBeInTheDocument();
   });
 
   it('envoie avec Entrée, saute une ligne avec Maj+Entrée et compte les caractères', async () => {
