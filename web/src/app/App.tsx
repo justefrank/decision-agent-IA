@@ -25,6 +25,7 @@ import {
   SessionExpiredPage,
 } from '@/features/auth/AuthPages';
 import { ConversationPage } from '@/features/conversation/ConversationPage';
+import { HistoryPage } from '@/features/conversation/HistoryPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { AdminUsersPage } from '@/features/admin/UsersPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -72,6 +73,7 @@ const router = createBrowserRouter([
       { path: 'questions', element: <ConversationPage /> },
       { path: 'questions/:conversationId', element: <ConversationPage /> },
       { path: 'indicateurs', element: <DashboardPage /> },
+      { path: 'historique', element: <HistoryPage /> },
       { path: 'rapports', element: <ReportsPage /> },
       { path: 'profil', element: <ProfilePage /> },
       { path: 'rapports/:reportId', element: <ReportViewPage /> },

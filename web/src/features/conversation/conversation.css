@@ -710,3 +710,10 @@
   font-size: var(--t-xl);
   font-weight: 600;
 }
+
+/* Page Historique (menu) : même liste, sur toute la largeur utile. */
+.cv-hist-page {
+  display: grid;
+  gap: var(--gap-4);
+  max-width: 48rem;
+}

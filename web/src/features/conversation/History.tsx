@@ -12,10 +12,13 @@ export function History({
   activeId,
   onNavigate,
   onDeletedActive,
+  heading = true,
 }: {
   activeId?: string;
   onNavigate?: () => void;
   onDeletedActive?: () => void;
+  /** Titre « Historique » : masqué quand la page porte déjà ce titre (/historique). */
+  heading?: boolean;
 }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: conversationsKey, queryFn: listConversations });
@@ -33,7 +36,7 @@ export function History({
 
   return (
     <nav className="cv-hist" aria-label="Historique des conversations">
-      <h2>Historique</h2>
+      {heading ? <h2>Historique</h2> : null}
       {q.isPending ? (
         <div className="cv-hist-skeleton" aria-busy="true">
           <Skeleton height={44} />
