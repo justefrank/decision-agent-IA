@@ -182,7 +182,7 @@ describe('Page Questions', () => {
     expect(within(recos).getByText('Fondée sur : Variation du volume (−10,0 %)')).toBeInTheDocument();
   });
 
-  it('Exporter en PDF imprime une copie de la réponse avec la question, puis nettoie', async () => {
+  it('Exporter › Exporter en PDF imprime une copie de la réponse avec la question, puis nettoie', async () => {
     const g = gatedStream(reportAnswer);
     mockApi(() => g.response);
     const user = userEvent.setup();
@@ -194,7 +194,8 @@ describe('Page Questions', () => {
     await ask(user, 'Performances des paiements ?');
     g.release();
     await screen.findByRole('list', { name: 'Indicateurs clés' });
-    await user.click(screen.getByRole('button', { name: 'Exporter en PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Exporter' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Exporter en PDF' }));
     expect(print).toHaveBeenCalledOnce();
     expect(printed).toContain('Performances des paiements ?');
     expect(printed).toContain('Pistes d’action');

@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { fmtDate } from '@/shared/format';
 import { ChartPanels, ResultChart } from '@/shared/charts';
 import { downloadCsv, printElement } from '@/shared/export/export';
+import { ActionMenu, type ActionMenuItem } from '@/shared/ui/ActionMenu';
 import { Button, Icon, announce } from '@/shared/ui';
 
 import { caveatSentences, copyText, EVIDENCE_LABEL, type Message } from './copy';
@@ -122,6 +123,12 @@ export function AnswerReceipt({
   const isReport = message.kpis.length > 0 || message.panels.length > 0;
   const figure = message.chart?.type === 'kpi' && !empty && !isReport ? message.facts.find((f) => f.rendered) : undefined;
   const sql = message.sql ?? [];
+  const exportItems: ActionMenuItem[] = [
+    { label: 'Exporter en PDF', onSelect: () => articleRef.current && printElement(articleRef.current) },
+    ...(!isReport && message.table?.rows.length
+      ? [{ label: 'Données en CSV', onSelect: () => downloadCsv(question, message.table!) }]
+      : []),
+  ];
 
   return (
     <article ref={articleRef} className="cv-receipt" aria-label="Réponse">
@@ -210,27 +217,28 @@ export function AnswerReceipt({
             </span>
           )}
           <div className="cv-actions">
-            <Button variant="ghost" size="sm" icon="download" onClick={() => articleRef.current && printElement(articleRef.current)}>
-              Exporter en PDF
-            </Button>
-            {!isReport && message.table?.rows.length ? (
-              <Button variant="ghost" size="sm" icon="download" onClick={() => downloadCsv(question, message.table!)}>
-                Données CSV
-              </Button>
-            ) : null}
-            <Button variant="ghost" size="sm" onClick={() => void copy(copyText(message), 'Réponse')}>
+            {/* Libellés courts (une seule ligne d'actions) ; le nom accessible commence par le texte visible. */}
+            <ActionMenu label="Exporter" icon="download" items={exportItems} />
+            <Button variant="ghost" size="sm" aria-label={copied ? 'Réponse copiée' : 'Copier la réponse'} onClick={() => void copy(copyText(message), 'Réponse')}>
               <CopyGlyph />
-              {copied ? 'Réponse copiée' : 'Copier la réponse'}
+              {copied ? 'Copiée' : 'Copier'}
             </Button>
             {onSave ? (
               saved.state === 'done' ? (
                 <Link className="cv-reported" to={`/rapports/${saved.id}`}>
                   <Icon name="check" size={16} />
-                  Rapport enregistré : l’ouvrir
+                  Rapport enregistré
                 </Link>
               ) : (
-                <Button variant="ghost" size="sm" icon="book" disabled={saved.state === 'saving'} onClick={() => void save()}>
-                  {saved.state === 'error' ? 'Réessayer l’enregistrement' : 'Enregistrer comme rapport'}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="book"
+                  aria-label={saved.state === 'error' ? 'Réessayer l’enregistrement comme rapport' : 'Enregistrer comme rapport'}
+                  disabled={saved.state === 'saving'}
+                  onClick={() => void save()}
+                >
+                  {saved.state === 'error' ? 'Réessayer' : 'Enregistrer'}
                 </Button>
               )
             ) : null}
@@ -240,8 +248,8 @@ export function AnswerReceipt({
                 Signalement envoyé
               </span>
             ) : (
-              <Button variant="ghost" size="sm" icon="flag" onClick={() => setReportOpen(true)}>
-                Signaler la réponse
+              <Button variant="ghost" size="sm" icon="flag" aria-label="Signaler la réponse" onClick={() => setReportOpen(true)}>
+                Signaler
               </Button>
             )}
           </div>

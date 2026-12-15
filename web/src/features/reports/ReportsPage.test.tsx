@@ -87,7 +87,7 @@ describe('Rapports', () => {
     renderAt('/rapports/rep-1');
     expect(await screen.findByRole('heading', { name: 'Performances des paiements', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Indicateurs clés' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Exporter en PDF' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exporter' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Signaler la réponse' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enregistrer comme rapport' })).not.toBeInTheDocument();
   });
