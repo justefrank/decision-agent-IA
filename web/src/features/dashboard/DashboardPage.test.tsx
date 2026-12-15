@@ -196,6 +196,33 @@ describe('relevé des indicateurs', () => {
     expect(screen.getByRole('heading', { name: 'Relevé de septembre 2026' })).toBeInTheDocument();
   });
 
+  it('dessine l’évolution sur douze mois et la comparaison des régions sous le relevé', async () => {
+    const months = Array.from({ length: 12 }, (_, i) => `${i < 3 ? 2025 : 2026}-${String(((i + 9) % 12) + 1).padStart(2, '0')}-01`);
+    const time = { name: 'mois', type: 'date', role: 'time', unit: 'date', label: 'Mois', free_text: false } as const;
+    const fees = { name: 'revenus_frais', type: 'numeric', role: 'measure', unit: 'xof', label: 'Revenus de frais', free_text: false } as const;
+    const reg = { name: 'region_agent', type: 'text', role: 'dimension', unit: 'text', label: 'Région', free_text: false } as const;
+    server.use(
+      http.get('*/api/dashboard', () =>
+        HttpResponse.json(
+          dashboard({
+            charts: [
+              { title: 'Revenus de frais par mois', period: { start: '2025-10-01', end: '2026-09-30', label: 'octobre 2025 à septembre 2026' }, chart: { type: 'line', x: 'mois', y: ['revenus_frais'], series: null }, table: { columns: [time, fees], rows: months.map((m, i) => [m, 1000 + i]) }, truncated: false, certified: true, evidence: [] },
+              { title: 'Revenus de frais par région du point de service', period: null, chart: { type: 'bar', x: 'region_agent', y: ['revenus_frais'], series: null }, table: { columns: [reg, fees], rows: [['Dakar', 500], ['Thiès', 200]] }, truncated: false, certified: true, evidence: [] },
+            ],
+          }),
+        ),
+      ),
+    );
+    renderPage();
+    const evo = await screen.findByRole('region', { name: 'Évolution sur douze mois' });
+    expect(within(evo).getByText(/octobre 2025 à septembre 2026/)).toBeInTheDocument();
+    expect(within(evo).getByRole('heading', { name: 'Revenus de frais par mois' })).toBeInTheDocument();
+    expect(within(evo).getByRole('img', { name: 'Revenus de frais' })).toBeInTheDocument();
+    const regs = screen.getByRole('region', { name: 'Comparaison des régions' });
+    expect(within(regs).getAllByText('Dakar').length).toBeGreaterThan(0);
+    expect(within(regs).getByRole('button', { name: /Télécharger les données/ })).toBeInTheDocument();
+  });
+
   it('synchronise période et région avec l’URL et recharge le relevé', async () => {
     const user = userEvent.setup();
     renderPage();

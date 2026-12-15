@@ -7,14 +7,14 @@ import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { fmtDate } from '@/shared/format';
+import { ChartPanels, ResultChart } from '@/shared/charts';
 import { downloadCsv, printElement } from '@/shared/export/export';
 import { Button, Icon, announce } from '@/shared/ui';
 
 import { caveatSentences, copyText, EVIDENCE_LABEL, type Message } from './copy';
 import type { FeedbackInput } from './conversationApi';
 import { ChevronGlyph, CopyGlyph } from './glyphs';
-import { ReceiptChart } from './ReceiptChart';
-import { KpiTiles, PanelGrid, Recommendations, ReportOrigin, Synthesis } from './ReportBoard';
+import { KpiTiles, Recommendations, ReportOrigin, Synthesis } from './ReportBoard';
 import { ReportDialog } from './ReportDialog';
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -141,7 +141,7 @@ export function AnswerReceipt({
         {isReport ? (
           <>
             {message.kpis.length ? <KpiTiles tiles={message.kpis} /> : null}
-            {message.panels.length ? <PanelGrid panels={message.panels} /> : null}
+            {message.panels.length ? <ChartPanels panels={message.panels} label="Graphiques du bilan" /> : null}
             <Synthesis text={message.text} />
           </>
         ) : (
@@ -162,7 +162,7 @@ export function AnswerReceipt({
 
             {!empty ? (
               <div className="cv-chart">
-                <ReceiptChart message={message} />
+                <ResultChart message={message} />
               </div>
             ) : null}
           </>

@@ -9,6 +9,7 @@ import { Button, EmptyState, ErrorState, Field, PageHead } from '@/shared/ui';
 
 import { Analysis } from './Analysis';
 import { MONTH_RE, REGIONS, monthsEnding } from './regions';
+import { DashboardCharts } from './DashboardCharts';
 import { Statement, StatementSkeleton } from './Statement';
 import type { DashboardData } from './types';
 
@@ -172,6 +173,8 @@ export function DashboardPage() {
           />
         </section>
       </div>
+
+      {dash.data?.charts?.length ? <DashboardCharts charts={dash.data.charts} region={dash.data.region} /> : null}
     </div>
   );
 }

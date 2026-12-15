@@ -1,8 +1,11 @@
-/** Rend le graphique choisi par le code (`chart.type`) à partir du tableau de résultat. Jamais de choix ici. */
-import type { ColumnInfo } from '@/api/types';
-import { BarChart, DataTable, DonutChart, LineChart, type Cell, type LineSeries } from '@/shared/charts';
-import type { Message } from './copy';
+/** Rend le graphique choisi par le serveur (`chart.type`) à partir du tableau de résultat. Jamais de choix ici. */
+import type { AssistantMessage, ColumnInfo } from '@/api/types';
 import { fmtByUnit, fmtDate, fmtMonth } from '@/shared/format';
+
+import { BarChart } from './BarChart';
+import { DataTable, type Cell } from './DataTable';
+import { DonutChart } from './DonutChart';
+import { LineChart, type LineSeries } from './LineChart';
 
 type Row = unknown[];
 
@@ -18,10 +21,18 @@ function shortDate(x: string): string {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** Ce qu'il faut pour dessiner : le message entier, ou un volet d'une réponse multi-indicateurs. */
-export type ChartSource = Partial<Pick<Message, 'chart' | 'table' | 'period' | 'truncated'>>;
+/** Ce qu'il faut pour dessiner : une réponse entière, ou un volet (bilan, tableau de bord). */
+export type ChartSource = Partial<Pick<AssistantMessage, 'chart' | 'table' | 'period' | 'truncated'>>;
 
-export function ReceiptChart({ message }: { message: ChartSource }) {
+const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' });
+
+/** Axe des dates : « oct. 25 » quand tous les points sont des débuts de mois (série mensuelle). */
+function dateAxis(xs: string[]): (x: string) => string {
+  const monthly = xs.length > 1 && xs.every((x) => /^\d{4}-\d{2}-01/.test(x));
+  return monthly ? (x) => shortMonth.format(new Date(`${x.slice(0, 10)}T00:00:00`)) : shortDate;
+}
+
+export function ResultChart({ message }: { message: ChartSource }) {
   const { chart, table } = message;
   if (!table || table.rows.length === 0) return null;
   const cols = table.columns;
@@ -55,10 +66,11 @@ export function ReceiptChart({ message }: { message: ChartSource }) {
     const first = series[0]!.points;
     const vals = first.map((p) => p.y).filter((v): v is number => v !== null);
     const f = fmtY(y0);
-    const summary = `Courbe de ${colLabel(cols[y0]!)}, de ${shortDate(first[0]?.x ?? '')} à ${shortDate(first[first.length - 1]?.x ?? '')}. ${
+    const fx = dateAxis(first.map((p) => p.x));
+    const summary = `Courbe de ${colLabel(cols[y0]!)}, de ${fx(first[0]?.x ?? '')} à ${fx(first[first.length - 1]?.x ?? '')}. ${
       vals.length ? `Valeurs de ${f(Math.min(...vals))} à ${f(Math.max(...vals))}.` : ''
     }`;
-    return <LineChart title={colLabel(cols[y0]!)} summary={summary} series={series} formatY={f} formatX={shortDate} />;
+    return <LineChart title={colLabel(cols[y0]!)} summary={summary} series={series} formatY={f} formatX={fx} />;
   }
 
   if (chart?.type === 'bar' && xi >= 0 && yCols.length > 0) {

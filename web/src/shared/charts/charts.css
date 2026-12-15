@@ -157,3 +157,31 @@
 .ch-truncated svg {
   vertical-align: -3px;
 }
+
+/* Grille de volets (bilans, tableau de bord) : deux colonnes dès qu'il y a la place. */
+.ch-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.ch-panel {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: var(--gap-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.ch-panel-head h3 {
+  font-family: var(--font-ui);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ch-panel-head p {
+  font-size: var(--t-xs);
+  color: var(--soft);
+}
