@@ -151,6 +151,15 @@ def _is_time_column(col: ColumnInfo) -> bool:
     return col.role == "time" or col.name in TIME_COLUMNS
 
 
+MAX_BARS = 20  # au-delà (ex. top 50 agents), un tableau trié se lit mieux qu'un graphique
+MAX_LINE_SERIES = 4  # courbes lisibles sur un même graphique
+MAX_BAR_SERIES = 2  # barres groupées : valeur et comparaison
+
+
+def _distinct(rows: list[list[Any]], idx: int) -> int:
+    return len({str(r[idx]) for r in rows if idx < len(r)})
+
+
 def choose_chart(
     columns: list[ColumnInfo],
     rows: list[list[Any]],
@@ -161,7 +170,10 @@ def choose_chart(
 ) -> Chart:
     """Graphique choisi par la forme du résultat (AGENTIC §7, revue §1.9), jamais par le modèle.
 
-    Un classement « top N » (`ranking`) n'est jamais un donut : ses lignes ne forment pas un tout.
+    Un classement « top N » (`ranking`) n'est jamais un donut : ses lignes ne forment pas un tout. Avec
+    plusieurs KPI, seul le premier est dessiné (unités et ordres de grandeur différents ne partagent pas un
+    axe) ; tous restent dans le tableau des valeurs. Le tableau seul n'est retenu que si aucun graphique ne
+    resterait lisible.
     """
     measures = [c for c in columns if c.role == "measure"]
     dims = [c for c in columns if c.role == "dimension"]
@@ -172,21 +184,30 @@ def choose_chart(
         return Chart(type="table")
     if n == 1 and len(measures) == 1 and not dims and not times:
         return Chart(type="kpi", y=[measures[0].name])
-    if times and len(measures) >= 1 and not [d for d in dims if d not in times]:
+    other_dims = [d for d in dims if d not in times]
+    if times and not other_dims:
         series = period_col.name if period_col else None
         return Chart(type="line", x=times[0].name, y=[m.name for m in measures[:2]], series=series)
-    if period_col and len(dims) <= 1 and len(measures) == 1:
+    if times and len(other_dims) == 1 and not period_col:
+        # évolution découpée (ex. par région) : une courbe par valeur, si elles restent peu nombreuses
+        if _distinct(rows, columns.index(other_dims[0])) <= MAX_LINE_SERIES:
+            return Chart(type="line", x=times[0].name, y=[measures[0].name], series=other_dims[0].name)
+        return Chart(type="table")
+    if period_col and len(dims) <= 1:
         # comparaison A/B : barres groupées par période
         x = dims[0].name if dims else period_col.name
-        n_cat = len({tuple(r) for r in rows}) // 2 if dims else 1
-        if n_cat <= 12:
+        n_cat = _distinct(rows, columns.index(dims[0])) if dims else 1
+        if n_cat <= MAX_BARS:
             return Chart(type="bar", x=x, y=[measures[0].name], series=period_col.name if dims else None)
         return Chart(type="table")
-    if len(dims) == 1 and len(measures) == 1:
+    if len(dims) == 1:
+        if n > MAX_BARS:
+            return Chart(type="table")
         values = [r[columns.index(measures[0])] for r in rows]
         non_negative = all(isinstance(v, int | float) and v >= 0 for v in values)
         if (
-            additive
+            len(measures) == 1
+            and additive
             and not truncated
             and not ranking
             and n <= 6
@@ -194,8 +215,14 @@ def choose_chart(
             and measures[0].unit in ("count", "xof")
         ):
             return Chart(type="donut", x=dims[0].name, y=[measures[0].name])
-        if n <= 12:
-            return Chart(type="bar", x=dims[0].name, y=[measures[0].name])
+        return Chart(type="bar", x=dims[0].name, y=[measures[0].name])
+    if len(dims) == 2 and not period_col:
+        # deux découpages : barres groupées si le second n'a que deux valeurs
+        a, b = (columns.index(d) for d in dims)
+        x, s = (dims[0], dims[1]) if _distinct(rows, b) <= _distinct(rows, a) else (dims[1], dims[0])
+        few_series = _distinct(rows, columns.index(s)) <= MAX_BAR_SERIES
+        if few_series and _distinct(rows, columns.index(x)) <= MAX_BARS:
+            return Chart(type="bar", x=x.name, y=[measures[0].name], series=s.name)
     return Chart(type="table")
 
 

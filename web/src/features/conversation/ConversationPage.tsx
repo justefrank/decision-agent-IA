@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
@@ -6,7 +6,7 @@ import { Button, Drawer, EmptyState, ErrorState, PageHead, Skeleton } from '@/sh
 
 import { AnswerReceipt } from './AnswerReceipt';
 import { Composer } from './Composer';
-import { conversationKey, getConversation, postFeedback, type FeedbackInput } from './conversationApi';
+import { conversationKey, getConversation, postFeedback, REPORTS_QUERY_KEY, saveAsReport, type FeedbackInput } from './conversationApi';
 import { EXAMPLE_QUESTIONS, normalize } from './copy';
 import { History } from './History';
 import { ClarificationCard, ErrorCard, RefusalCard } from './Replies';
@@ -44,6 +44,7 @@ function TurnView({
   onAsk,
   onRetry,
   onReport,
+  onSave,
 }: {
   turn: Turn;
   isLast: boolean;
@@ -51,6 +52,7 @@ function TurnView({
   onAsk: (q: string) => void;
   onRetry: (t: Turn) => void;
   onReport: (t: Turn, f: FeedbackInput) => Promise<void>;
+  onSave: (t: Turn) => Promise<string>;
 }) {
   const m = turn.message ? normalize(turn.message) : undefined;
   const active = isLast && !busy;
@@ -70,7 +72,7 @@ function TurnView({
       ) : m.kind === 'error' ? (
         <ErrorCard message={m.text} onRetry={() => onRetry(turn)} canRetry={!busy} />
       ) : (
-        <AnswerReceipt message={m} onAsk={onAsk} canAsk={active} showFollowUp={isLast} onReport={(f) => onReport(turn, f)} />
+        <AnswerReceipt message={m} question={turn.question} onAsk={onAsk} canAsk={active} showFollowUp={isLast} onReport={(f) => onReport(turn, f)} onSave={() => onSave(turn)} />
       )}
     </section>
   );
@@ -100,6 +102,7 @@ function ConversationView({
     gcTime: 0,
   });
   const initial = detail.data ? turnsFromDetail(detail.data.messages) : [];
+  const qc = useQueryClient();
   const { turns, busy, ask, stop, lookupMessageId } = useAsk({ conversationId, initial, onCreated });
 
   const lastRef = useRef<string | null>(null);
@@ -122,6 +125,17 @@ function ConversationView({
       await postFeedback(id, f);
     },
     [lookupMessageId],
+  );
+
+  const onSave = useCallback(
+    async (t: Turn) => {
+      const id = await lookupMessageId(t);
+      if (!id) throw new Error('Cette réponse est introuvable côté serveur. Rechargez la page, puis réessayez.');
+      const r = await saveAsReport(id);
+      void qc.invalidateQueries({ queryKey: REPORTS_QUERY_KEY });
+      return r.id;
+    },
+    [lookupMessageId, qc],
   );
 
   const loading = Boolean(paramId) && detail.isPending;
@@ -160,7 +174,7 @@ function ConversationView({
             )
           ) : (
             turns.map((t, i) => (
-              <TurnView key={t.id} turn={t} isLast={i === turns.length - 1} busy={busy} onAsk={onAsk} onRetry={onRetry} onReport={onReport} />
+              <TurnView key={t.id} turn={t} isLast={i === turns.length - 1} busy={busy} onAsk={onAsk} onRetry={onRetry} onReport={onReport} onSave={onSave} />
             ))
           )}
         </div>

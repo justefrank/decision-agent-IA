@@ -30,12 +30,15 @@ Ce qui rend les chiffres fiables :
 
 | Page | Rôles | Contenu |
 |---|---|---|
-| Questions | tous | Fil de questions et réponses, historique, signalement d'une réponse fausse. L'analyste et l'admin voient aussi le SQL exécuté |
-| Indicateurs | tous | Relevé des six KPI par mois et par région, et analyse de l'agent (constats sourcés, hypothèses étiquetées) |
-| Administration | analyste, admin | Exploitation (latence, coût), journal d'audit, évaluation, signalements, catalogue de KPI, couche sémantique ; l'admin voit aussi Sécurité et Paramètres |
+| Questions | tous | Fil de questions et réponses (bilans en tableau de bord), export PDF et CSV, « Enregistrer comme rapport », signalement d'une réponse fausse. L'analyste et l'admin voient aussi le SQL exécuté |
+| Historique | tous | Toutes vos conversations, à rouvrir ou supprimer |
+| Tableau de bord | tous | Relevé des six KPI par mois et par région, et analyse de l'agent (constats sourcés, hypothèses étiquetées). Adresse : `/indicateurs` |
+| Rapports | tous | Réponses enregistrées, figées telles que l'agent les a validées ; chacun ne voit que les siens. Rouvrir, exporter, supprimer |
+| Mon profil | tous | Clic sur votre nom en bas du menu : identité, rôle, lien vers la console Keycloak (mot de passe, OTP), thème, accès à vos données |
+| Administration | analyste, admin | Exploitation (latence, coût), journal d'audit, évaluation, signalements, catalogue de KPI, couche sémantique ; l'admin voit aussi Sécurité, Paramètres et **Utilisateurs** |
 
 Trois rôles, gérés dans Keycloak : **décideur** (questions et indicateurs, jamais de SQL), **analyste**
-(en plus : SQL, administration en lecture), **admin** (en plus : sécurité, paramètres). Analyste et admin
+(en plus : SQL, administration en lecture), **admin** (en plus : sécurité, paramètres, utilisateurs). Analyste et admin
 doivent utiliser un code de vérification (OTP).
 
 ### La date de référence
@@ -123,6 +126,12 @@ l'alerte de certificat (autorité locale de Caddy), connectez-vous, changez le m
 admin) enrôlez une application d'authentification (Google Authenticator, Aegis…) en scannant le QR code.
 Les courriels de Keycloak (mot de passe oublié) arrivent dans Mailpit : http://localhost:8025.
 
+Ensuite, l'administrateur gère les comptes depuis l'interface : **Administration › Utilisateurs** (créer un
+compte avec un mot de passe temporaire affiché une fois, changer un rôle, désactiver, générer un nouveau mot
+de passe). Chaque action est inscrite au journal d'audit ; on ne peut pas modifier son propre compte. Cette
+page s'appuie sur un compte de service Keycloak limité à la gestion des utilisateurs, créé par
+`make dc-init` ou, sur une installation existante, par `make secrets && make up && make dc-users-setup`.
+
 ### Mode développement en conteneurs
 
 Pour appeler l'API sans Keycloak (Swagger, jetons locaux, OTP non exigé) :
@@ -201,6 +210,12 @@ l'agent ne propose aucune piste et le dit. Un bilan coûte environ 0,10 $ et pre
 Ce que l'agent ne fait jamais : inventer un chiffre absent des données, exécuter une requête qui ne
 soit pas une lecture autorisée ou modifier l'entrepôt, recommander sans élément analytique, deviner le
 sens d'une question ambiguë (il demande une précision).
+
+**Exporter et garder une réponse.** Sous chaque réponse : **Exporter en PDF** ouvre la boîte d'impression du
+navigateur (choisir « Enregistrer au format PDF ») avec la seule réponse, en couleurs claires, précédée de la
+question et de la date ; **Données CSV** télécharge les valeurs d'un graphique (séparateur « ; », virgule
+décimale, lisible directement par Excel) ; **Enregistrer comme rapport** la range dans la page Rapports, où
+elle reste même si la conversation est supprimée.
 
 Exemples de questions : « Quel est le chiffre d'affaires ce mois-ci ? », « Revenus de frais par région
 en septembre », « Combien de clients actifs ce mois-ci ? », « Le taux d'échec a-t-il augmenté par rapport

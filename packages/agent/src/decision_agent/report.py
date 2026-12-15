@@ -190,24 +190,26 @@ def _panel(
     )
 
 
+def panels_per_metric(e: ResultEntry, semantic: Any) -> list[Panel]:
+    """Un graphique par KPI d'un résultat : des unités ou des ordres de grandeur différents (volume,
+    montants, taux) ne partagent jamais un axe."""
+    res = e.result
+    names = {c.name for c in res.columns}
+    metrics = [m for m in (res.params or {}).get("metrics") or [] if m in names]
+    if len(metrics) < 2:
+        return [_panel(e, semantic, metrics, list(res.columns), [list(r) for r in res.rows])]
+    out = []
+    for m in metrics:
+        keep = [j for j, c in enumerate(res.columns) if c.role != "measure" or c.name == m]
+        cols = [res.columns[j] for j in keep]
+        rows = [[r[j] for j in keep] for r in res.rows]
+        out.append(_panel(e, semantic, [m], cols, rows))
+    return out
+
+
 def build_panels(entries: list[ResultEntry], semantic: Any) -> list[Panel]:
-    """Un graphique par résultat de données (séries, découpages) ; les totaux vont dans les cartes. Un
-    résultat à plusieurs KPI donne un graphique par KPI : des unités ou des ordres de grandeur différents
-    (volume, montants, taux) ne partagent jamais un axe."""
-    panels: list[Panel] = []
-    for e in (e for e in entries if _is_data(e)):
-        res = e.result
-        metrics = [
-            m for m in (res.params or {}).get("metrics") or [] if any(c.name == m for c in res.columns)
-        ]
-        if len(metrics) < 2:
-            panels.append(_panel(e, semantic, metrics, list(res.columns), [list(r) for r in res.rows]))
-            continue
-        for m in metrics:
-            keep = [j for j, c in enumerate(res.columns) if c.role != "measure" or c.name == m]
-            cols = [res.columns[j] for j in keep]
-            rows = [[r[j] for j in keep] for r in res.rows]
-            panels.append(_panel(e, semantic, [m], cols, rows))
+    """Graphiques d'un bilan (séries, découpages ; les totaux vont dans les cartes), quatre au plus."""
+    panels = [p for e in entries if _is_data(e) for p in panels_per_metric(e, semantic)]
     return panels[:MAX_PANELS]
 
 

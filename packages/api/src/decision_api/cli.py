@@ -169,6 +169,73 @@ class KeycloakAdmin:
         return uid, password, created
 
 
+SERVICE_ROLES = ("view-users", "query-users", "manage-users", "view-clients")
+
+
+def provision_service_client(kc: KeycloakAdmin, client_id: str, secret: str) -> str:
+    """Crée ou met à jour le client confidentiel du compte de service de l'API et lui donne les seuls
+    rôles de gestion des utilisateurs du realm applicatif (idempotent). Renvoie l'id du client."""
+    body = {
+        "clientId": client_id,
+        "name": "API Flexia : gestion des utilisateurs",
+        "enabled": True,
+        "publicClient": False,
+        "serviceAccountsEnabled": True,
+        "standardFlowEnabled": False,
+        "implicitFlowEnabled": False,
+        "directAccessGrantsEnabled": False,
+        "clientAuthenticatorType": "client-secret",
+        "secret": secret,
+    }
+    found = kc._check(kc.http.get(kc._url("/clients"), params={"clientId": client_id}), "client").json()
+    if found:
+        cid = found[0]["id"]
+        kc._check(kc.http.put(kc._url(f"/clients/{cid}"), json={**found[0], **body}), "mise à jour du client")
+    else:
+        kc._check(kc.http.post(kc._url("/clients"), json=body), "création du client")
+        cid = kc.client_uuid(client_id)
+    sa = kc._check(kc.http.get(kc._url(f"/clients/{cid}/service-account-user")), "compte de service").json()
+    rm = kc.client_uuid("realm-management")
+    have = {
+        r["name"]
+        for r in kc._check(
+            kc.http.get(kc._url(f"/users/{sa['id']}/role-mappings/clients/{rm}")), "rôles actuels"
+        ).json()
+    }
+    missing = [
+        kc._check(kc.http.get(kc._url(f"/clients/{rm}/roles/{r}")), f"rôle {r}").json()
+        for r in SERVICE_ROLES
+        if r not in have
+    ]
+    if missing:
+        kc._check(
+            kc.http.post(kc._url(f"/users/{sa['id']}/role-mappings/clients/{rm}"), json=missing),
+            "attribution des rôles",
+        )
+    return cid
+
+
+def cmd_provision_api_admin(args: argparse.Namespace) -> int:
+    from decision_core.settings import get_settings
+
+    settings = get_settings()
+    secret_path = Path(args.secret_file)
+    secret = secret_path.read_text(encoding="utf-8").strip() if secret_path.is_file() else ""
+    if not secret:
+        raise CliError(f"Secret absent ou vide : {secret_path} (lancer « make secrets »).")
+    base = (
+        args.keycloak_url or os.environ.get("KEYCLOAK_URL") or settings.keycloak_issuer.split("/realms/")[0]
+    )
+    realm = args.realm or settings.keycloak_issuer.rstrip("/").rsplit("/", 1)[-1]
+    kc = KeycloakAdmin.login(base, realm)
+    provision_service_client(kc, args.client_id, secret)
+    print(
+        f"Compte de service « {args.client_id} » prêt dans le realm {realm} "
+        f"(rôles : {', '.join(SERVICE_ROLES)})."
+    )
+    return 0
+
+
 def cmd_create_user(args: argparse.Namespace) -> int:
     from decision_core.settings import get_settings
 
@@ -329,6 +396,16 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--keycloak-url", help="URL interne de Keycloak (défaut : KEYCLOAK_URL ou l'issuer)")
     c.add_argument("--realm", help="Realm (défaut : tiré de KEYCLOAK_ISSUER)")
     c.set_defaults(func=cmd_create_user)
+
+    pa = sub.add_parser(
+        "provision-api-admin",
+        help="Compte de service Keycloak de l'API (page Utilisateurs), limité à la gestion des utilisateurs",
+    )
+    pa.add_argument("--secret-file", default="/run/secrets/kc_api_admin_secret")
+    pa.add_argument("--client-id", default="decision-api-admin")
+    pa.add_argument("--keycloak-url", default=None)
+    pa.add_argument("--realm", default=None)
+    pa.set_defaults(func=cmd_provision_api_admin)
 
     t = sub.add_parser("dev-token", help="Jeton JWT local signé (sans Keycloak), refusé en production")
     t.add_argument("--role", choices=ROLES, default="admin")

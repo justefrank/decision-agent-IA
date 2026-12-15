@@ -25,7 +25,12 @@ import {
   SessionExpiredPage,
 } from '@/features/auth/AuthPages';
 import { ConversationPage } from '@/features/conversation/ConversationPage';
+import { HistoryPage } from '@/features/conversation/HistoryPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { AdminUsersPage } from '@/features/admin/UsersPage';
+import { ProfilePage } from '@/features/profile/ProfilePage';
+import { ReportsPage } from '@/features/reports/ReportsPage';
+import { ReportViewPage } from '@/features/reports/ReportViewPage';
 import { LiveRegion, Skeleton } from '@/shared/ui';
 
 import { Shell } from './Shell';
@@ -68,6 +73,10 @@ const router = createBrowserRouter([
       { path: 'questions', element: <ConversationPage /> },
       { path: 'questions/:conversationId', element: <ConversationPage /> },
       { path: 'indicateurs', element: <DashboardPage /> },
+      { path: 'historique', element: <HistoryPage /> },
+      { path: 'rapports', element: <ReportsPage /> },
+      { path: 'profil', element: <ProfilePage /> },
+      { path: 'rapports/:reportId', element: <ReportViewPage /> },
       {
         path: 'admin',
         children: [
@@ -81,6 +90,7 @@ const router = createBrowserRouter([
           { path: 'semantique', element: <RequireRole roles={STAFF}><AdminSemanticPage /></RequireRole> },
           { path: 'securite', element: <RequireRole roles={ADMIN}><AdminSecurityPage /></RequireRole> },
           { path: 'parametres', element: <RequireRole roles={ADMIN}><AdminSettingsPage /></RequireRole> },
+          { path: 'utilisateurs', element: <RequireRole roles={ADMIN}><AdminUsersPage /></RequireRole> },
         ],
       },
       { path: '*', element: <Navigate to="/questions" replace /> },

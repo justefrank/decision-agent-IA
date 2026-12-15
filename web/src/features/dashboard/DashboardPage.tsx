@@ -1,4 +1,4 @@
-/** Indicateurs : le relevé du mois (RF4) et l'analyse de l'agent de données (RF17). Période et région dans l'URL. */
+/** Tableau de bord (adresse /indicateurs) : le relevé du mois (RF4) et l'analyse de l'agent de données (RF17). Période et région dans l'URL. */
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -9,6 +9,7 @@ import { Button, EmptyState, ErrorState, Field, PageHead } from '@/shared/ui';
 
 import { Analysis } from './Analysis';
 import { MONTH_RE, REGIONS, monthsEnding } from './regions';
+import { DashboardCharts } from './DashboardCharts';
 import { Statement, StatementSkeleton } from './Statement';
 import type { DashboardData } from './types';
 
@@ -94,7 +95,7 @@ export function DashboardPage() {
   return (
     <div className="dash">
       <PageHead
-        title="Indicateurs"
+        title="Tableau de bord"
         description="Le relevé du mois, comparé au mois précédent, puis l’analyse que l’agent en tire."
       />
 
@@ -172,6 +173,8 @@ export function DashboardPage() {
           />
         </section>
       </div>
+
+      {dash.data?.charts?.length ? <DashboardCharts charts={dash.data.charts} region={dash.data.region} /> : null}
     </div>
   );
 }

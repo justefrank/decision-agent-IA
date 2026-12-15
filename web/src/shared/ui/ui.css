@@ -331,3 +331,28 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+
+/* Menu d'actions (ActionMenu) */
+.ui-menu {
+  z-index: 50;
+  min-width: 13rem;
+  padding: 0.35rem;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.ui-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: calc(var(--r-sm) - 4px);
+  font-size: var(--t-sm);
+  cursor: pointer;
+  outline: none;
+}
+.ui-menu-item[data-highlighted] {
+  background: var(--chip);
+}

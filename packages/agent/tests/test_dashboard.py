@@ -71,6 +71,19 @@ def fake_query_metric(args):
             params=args,
             tables=["analytics.fact_transaction"],
         )
+    if args.get("grain") == "month":  # évolution mensuelle (graphiques du tableau de bord)
+        months = [f"2025-{m:02d}-01" for m in range(10, 13)] + [f"2026-{m:02d}-01" for m in range(1, 10)]
+        return ToolResult(
+            tool="query_metric",
+            ok=True,
+            sql="SELECT mois",
+            certified=True,
+            columns=[ColumnInfo(name="mois", type="date", role="time", unit="date"), *cols],
+            rows=[[mo, *[CUR[m] for m in metrics]] for mo in months],
+            row_count=len(months),
+            params=args,
+            tables=["analytics.fact_transaction"],
+        )
     rows = [["courante", *[CUR[m] for m in metrics]], ["comparaison", *[PREV[m] for m in metrics]]]
     return ToolResult(
         tool="query_metric",
@@ -106,7 +119,8 @@ def by_rule(cands, kpi, rule):
 async def test_fetch_dashboard_tiles(semantic):
     tools = FakeToolClient({"query_metric": fake_query_metric})
     d = await fetch_dashboard(tools, semantic, period=PERIOD, region=None)
-    assert len(tools.calls) == 1
+    # relevé (1 appel), évolution des 6 KPI sur 12 mois (1), deux comparaisons de régions (2)
+    assert len(tools.calls) == 4
     tiles = {t["metric"]: t for t in d["tiles"]}
     assert tiles["volume_transactions"]["delta_pct"] == 10.0
     assert tiles["volume_transactions"]["rendered_delta_pct"] == "+10,0 %"
@@ -119,7 +133,28 @@ async def test_fetch_dashboard_region_filter_splits_by_region_kind(semantic):
     tools = FakeToolClient({"query_metric": fake_query_metric})
     await fetch_dashboard(tools, semantic, period=PERIOD, region="Dakar")
     dims = sorted(c[1]["filters"][0]["dimension"] for c in tools.calls)
-    assert dims == ["region_agent", "region_client"]
+    # relevé et évolution, chacun filtré selon le sens de région du KPI ; pas de comparaison des régions
+    assert dims == ["region_agent", "region_agent", "region_client", "region_client"]
+    assert not any(c[1]["group_by"] for c in tools.calls)
+
+
+async def test_fetch_dashboard_charts(semantic):
+    tools = FakeToolClient({"query_metric": fake_query_metric})
+    d = await fetch_dashboard(tools, semantic, period=PERIOD, region=None)
+    charts = d["charts"]
+    # un graphique d'évolution par KPI (ordre canonique), puis les deux comparaisons de régions
+    assert [c["title"] for c in charts[:2]] == [
+        "Volume de transactions par mois",
+        "Valeur transférée par mois",
+    ]
+    assert all(c["chart"]["type"] == "line" for c in charts[:6])
+    assert len(charts[0]["table"]["rows"]) == 12
+    trend_call = next(c[1] for c in tools.calls if c[1]["grain"] == "month")
+    assert trend_call["period"]["start"] == "2025-10-01" and trend_call["period"]["end"] == "2026-09-30"
+    regions = charts[6:]
+    assert [c["chart"]["type"] for c in regions] == ["bar", "bar"]
+    assert regions[0]["title"] == "Revenus de frais par région du point de service"
+    assert len(regions[0]["table"]["rows"]) == 14
 
 
 async def test_analysis_workflow(semantic, settings):

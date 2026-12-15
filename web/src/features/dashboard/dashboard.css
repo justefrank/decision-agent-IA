@@ -500,3 +500,10 @@
 .an-unavailable h3 {
   font-size: var(--t-lg);
 }
+
+/* Graphiques sous le relevé et l'analyse */
+.dash-charts {
+  display: grid;
+  gap: var(--gap-3);
+  margin-top: var(--gap-4);
+}

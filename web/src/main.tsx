@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './app/App';
-import { applyTheme, readTheme } from './app/theme';
+import { applyTheme, readTheme } from './shared/theme';
 
 import './styles/tokens.css';
 import './styles/base.css';

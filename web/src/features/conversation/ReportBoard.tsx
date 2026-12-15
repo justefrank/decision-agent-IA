@@ -5,11 +5,10 @@
  */
 import { useId, useState } from 'react';
 
-import type { EvidenceStep, Fact, KpiTile, Panel, Recommendation } from '@/api/types';
+import type { EvidenceStep, Fact, KpiTile, Recommendation } from '@/api/types';
 import { Icon } from '@/shared/ui';
 
 import { ChevronGlyph } from './glyphs';
-import { ReceiptChart } from './ReceiptChart';
 
 const TREND_ARROW = { hausse: '↑', baisse: '↓', stable: '→' } as const;
 const TREND_WORD = { hausse: 'en hausse', baisse: 'en baisse', stable: 'stable' } as const;
@@ -40,30 +39,6 @@ export function KpiTiles({ tiles }: { tiles: KpiTile[] }) {
         <Tile key={t.metric} tile={t} />
       ))}
     </ul>
-  );
-}
-
-function PanelCard({ panel }: { panel: Panel }) {
-  const titleId = useId();
-  return (
-    <section className="cv-panel" aria-labelledby={titleId}>
-      <header className="cv-panel-head">
-        <h3 id={titleId}>{panel.title}</h3>
-        {panel.period?.label ? <p>{panel.period.label}</p> : null}
-        {panel.certified === false ? <p>Calcul ad hoc</p> : null}
-      </header>
-      <ReceiptChart message={panel} />
-    </section>
-  );
-}
-
-export function PanelGrid({ panels }: { panels: Panel[] }) {
-  return (
-    <div className="cv-board" role="group" aria-label="Graphiques du bilan">
-      {panels.map((p, i) => (
-        <PanelCard key={`${i}-${p.title}`} panel={p} />
-      ))}
-    </div>
   );
 }
 
@@ -115,13 +90,12 @@ export function ReportOrigin({ steps }: { steps: EvidenceStep[] }) {
         <ChevronGlyph />
         Origine des calculs
       </button>
-      {open ? (
-        <ul id={id} className="cv-origin">
-          {steps.map((s, i) => (
-            <li key={i}>{s.label}</li>
-          ))}
-        </ul>
-      ) : null}
+      {/* Toujours rendue (masquée à l'écran tant qu'elle est repliée) : l'impression la montre. */}
+      <ul id={id} className="cv-origin" hidden={!open}>
+        {steps.map((s, i) => (
+          <li key={i}>{s.label}</li>
+        ))}
+      </ul>
     </div>
   );
 }

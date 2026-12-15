@@ -17,6 +17,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ from decision_agent.facts import FactRegistry, ResultEntry
 from decision_agent.formatting import format_value, render_text
 from decision_agent.llm import LLMClient, LLMError, LLMRequest, cost_usd_prudent
 from decision_agent.prompts import ANALYSIS_SCHEMA, ANALYSIS_SYSTEM, analysis_prompt_version
+from decision_agent.report import panels_per_metric
 from decision_agent.state import normalize
 from decision_agent.tools import METRICS, ToolClient
 from decision_agent.validator import NUMBER_KINDS, extract_numeric_literals_fr, validate_text
@@ -244,7 +246,83 @@ async def fetch_dashboard(
         on_log=on_log,
         with_regions=False,
     )
-    return _dashboard_dict(col, semantic)
+    out = _dashboard_dict(col, semantic)
+    charts, errors = await _charts(
+        tools,
+        semantic,
+        period=col.period,
+        region=region,
+        trace_id=trace_id or _trace(),
+        on_log=on_log,
+        step0=len(col.national),
+    )
+    out["charts"] = charts
+    out["errors"] = [*out["errors"], *errors]  # un graphique manquant n'empêche pas le relevé
+    return out
+
+
+TREND_MONTHS = 12
+# Comparaison des régions (tout le pays seulement) : un KPI de montant et un KPI de clients, chacun
+# découpé selon son sens de région par défaut.
+REGION_CHARTS = ("revenus_frais", "clients_actifs")
+
+
+async def _charts(
+    tools: ToolClient,
+    semantic: Any,
+    *,
+    period: Period,
+    region: str | None,
+    trace_id: str,
+    on_log: LogCb,
+    step0: int,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Graphiques du tableau de bord, calculés par query_metric (sans LLM) : évolution mensuelle des six
+    KPI sur douze mois, puis, pour tout le pays, la comparaison des régions sur la période."""
+    end = period.end
+    start = periods._add_months(date(end.year, end.month, 1), -(TREND_MONTHS - 1))
+    trend = periods.make_period(start, end)
+    registry = FactRegistry(rows_to_llm=50, metric_defs=semantic.metrics)
+    groups: dict[str, list[str]] = {}
+    for m in METRICS:
+        groups.setdefault(_region_kind_for(m, semantic) if region else "national", []).append(m)
+    calls = [
+        QueryMetricParams(
+            metrics=metrics,
+            period=trend,
+            grain="month",
+            filters=[] if kind == "national" else [{"dimension": kind, "values": [region]}],
+        )
+        for kind, metrics in groups.items()
+    ]
+    if not region:
+        calls += [
+            QueryMetricParams(
+                metrics=[m], period=period, group_by=[_region_kind_for(m, semantic)], order="desc"
+            )
+            for m in REGION_CHARTS
+        ]
+    by_metric: dict[str, list[dict[str, Any]]] = {}
+    region_panels: list[dict[str, Any]] = []
+    errors: list[str] = []
+    for i, params in enumerate(calls, start=1):
+        entry = await _call_metric(
+            tools,
+            params,
+            registry,
+            trace_id=trace_id,
+            step=step0 + i,
+            on_log=on_log,
+            semantic_version=semantic.version,
+        )
+        if not entry.result.ok:
+            errors.append(entry.result.error.message if entry.result.error else "erreur")
+            continue
+        for metric, panel in zip(params.metrics, panels_per_metric(entry, semantic), strict=False):
+            dumped = panel.model_dump(mode="json")
+            (region_panels if params.group_by else by_metric.setdefault(metric, [])).append(dumped)
+    # évolutions dans l'ordre canonique des KPI, puis les régions
+    return [p for m in METRICS for p in by_metric.get(m, [])] + region_panels, errors
 
 
 def _dashboard_dict(col: _Collected, semantic: Any) -> dict[str, Any]:

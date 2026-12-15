@@ -26,6 +26,27 @@ make init && make api-dev                   # API sur http://127.0.0.1:8000
 make web-install && make web-dev            # second terminal → http://localhost:5173
 ```
 
+Mettre à jour une installation existante (après un `git pull`) :
+
+```bash
+make secrets && make up      # nouveaux secrets éventuels ; migrations appliquées au démarrage
+make dc-users-setup          # compte de service de la page Utilisateurs (une fois, idempotent)
+make dc-web-build            # interface servie par https://localhost
+```
+
+## Ce que propose l'application
+
+| Page | Pour qui | Contenu |
+|---|---|---|
+| Questions | tous | Questions en français ; réponse chiffrée avec graphique et origine du calcul ; bilans en tableau de bord (cartes, graphiques, synthèse, pistes d'action fondées sur les données) ; menu « Exporter » (PDF, CSV), « Enregistrer » comme rapport |
+| Historique | tous | Conversations passées |
+| Tableau de bord | tous | Relevé des six KPI du mois, évolution sur douze mois, comparaison des régions, analyse de l'agent |
+| Rapports | tous | Réponses enregistrées, figées, exportables |
+| Mon profil | tous | Rôle, mot de passe et OTP (console Keycloak), thème |
+| Administration | analyste, admin | Exploitation, journal d'audit, évaluation, signalements, KPI, couche sémantique ; admin : sécurité, paramètres, **utilisateurs** |
+
+Mode d'emploi détaillé et dépannage : [`docs/GUIDE.md`](docs/GUIDE.md).
+
 Documents : [`docs/GUIDE.md`](docs/GUIDE.md) (utilisation et lancement), [`SRS.md`](SRS.md) (exigences), [`docs/EVALUATION_V5.md`](docs/EVALUATION_V5.md)
 (décisions v5, prioritaires en cas de conflit), [`docs/SYSTEM_DESIGN.md`](docs/SYSTEM_DESIGN.md),
 [`docs/AGENTIC_DESIGN.md`](docs/AGENTIC_DESIGN.md), revues détaillées dans `docs/reviews/`.

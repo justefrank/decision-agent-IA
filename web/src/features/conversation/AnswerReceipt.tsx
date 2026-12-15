@@ -3,16 +3,19 @@
  * preuve en lignes de ticket, mentions, sceau (certifié / ad hoc) et actions. Le SQL n'apparaît que s'il est
  * présent dans le message (le serveur le retire pour le décideur).
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 import { fmtDate } from '@/shared/format';
+import { ChartPanels, ResultChart } from '@/shared/charts';
+import { downloadCsv, printElement } from '@/shared/export/export';
+import { ActionMenu, type ActionMenuItem } from '@/shared/ui/ActionMenu';
 import { Button, Icon, announce } from '@/shared/ui';
 
 import { caveatSentences, copyText, EVIDENCE_LABEL, type Message } from './copy';
 import type { FeedbackInput } from './conversationApi';
 import { ChevronGlyph, CopyGlyph } from './glyphs';
-import { ReceiptChart } from './ReceiptChart';
-import { KpiTiles, PanelGrid, Recommendations, ReportOrigin, Synthesis } from './ReportBoard';
+import { KpiTiles, Recommendations, ReportOrigin, Synthesis } from './ReportBoard';
 import { ReportDialog } from './ReportDialog';
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -77,22 +80,42 @@ function SqlPanel({ sql, tables }: { sql: string[]; tables: string[] }) {
   );
 }
 
+/** Les actions de conversation sont optionnelles : sans elles (rapport enregistré), la réponse est en lecture seule. */
 export function AnswerReceipt({
   message,
+  question,
   onAsk,
   onReport,
-  canAsk,
-  showFollowUp,
+  onSave,
+  canAsk = false,
+  showFollowUp = false,
 }: {
   message: Message;
-  onAsk: (q: string) => void;
-  onReport: (f: FeedbackInput) => Promise<void>;
-  canAsk: boolean;
-  showFollowUp: boolean;
+  question: string;
+  onAsk?: (q: string) => void;
+  onReport?: (f: FeedbackInput) => Promise<void>;
+  /** Enregistre la réponse comme rapport ; renvoie l'identifiant du rapport créé. */
+  onSave?: () => Promise<string>;
+  canAsk?: boolean;
+  showFollowUp?: boolean;
 }) {
   const proofId = useId();
+  const articleRef = useRef<HTMLElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
+  const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'error' } | { state: 'done'; id: string }>({ state: 'idle' });
+  const save = async () => {
+    if (!onSave) return;
+    setSaved({ state: 'saving' });
+    try {
+      const id = await onSave();
+      setSaved({ state: 'done', id });
+      announce('Rapport enregistré.');
+    } catch {
+      setSaved({ state: 'error' });
+      announce('L’enregistrement du rapport n’a pas abouti.');
+    }
+  };
   const { copied, copy } = useCopied();
   const notes = caveatSentences(message.caveats);
   const empty = message.caveats.includes('resultat_vide') || (message.chart?.type !== 'kpi' && message.table !== null && message.table !== undefined && message.table.rows.length === 0);
@@ -100,10 +123,21 @@ export function AnswerReceipt({
   const isReport = message.kpis.length > 0 || message.panels.length > 0;
   const figure = message.chart?.type === 'kpi' && !empty && !isReport ? message.facts.find((f) => f.rendered) : undefined;
   const sql = message.sql ?? [];
+  const exportItems: ActionMenuItem[] = [
+    { label: 'Exporter en PDF', onSelect: () => articleRef.current && printElement(articleRef.current) },
+    ...(!isReport && message.table?.rows.length
+      ? [{ label: 'Données en CSV', onSelect: () => downloadCsv(question, message.table!) }]
+      : []),
+  ];
 
   return (
-    <article className="cv-receipt" aria-label="Réponse">
+    <article ref={articleRef} className="cv-receipt" aria-label="Réponse">
       <div className="cv-receipt-body">
+        {/* Visible seulement à l'impression ; la question est déjà le titre de la section à l'écran. */}
+        <div className="print-only cv-print-head" aria-hidden="true">
+          <p>Flexia · Agent décisionnel · exporté le {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date())}</p>
+          <p className="cv-print-question">{question}</p>
+        </div>
         {period || message.scope ? (
           <p className="cv-where">
             {period ? <span>{period}</span> : null}
@@ -114,7 +148,7 @@ export function AnswerReceipt({
         {isReport ? (
           <>
             {message.kpis.length ? <KpiTiles tiles={message.kpis} /> : null}
-            {message.panels.length ? <PanelGrid panels={message.panels} /> : null}
+            {message.panels.length ? <ChartPanels panels={message.panels} label="Graphiques du bilan" /> : null}
             <Synthesis text={message.text} />
           </>
         ) : (
@@ -135,7 +169,7 @@ export function AnswerReceipt({
 
             {!empty ? (
               <div className="cv-chart">
-                <ReceiptChart message={message} />
+                <ResultChart message={message} />
               </div>
             ) : null}
           </>
@@ -183,18 +217,39 @@ export function AnswerReceipt({
             </span>
           )}
           <div className="cv-actions">
-            <Button variant="ghost" size="sm" onClick={() => void copy(copyText(message), 'Réponse')}>
+            {/* Libellés courts (une seule ligne d'actions) ; le nom accessible commence par le texte visible. */}
+            <ActionMenu label="Exporter" icon="download" items={exportItems} />
+            <Button variant="ghost" size="sm" aria-label={copied ? 'Réponse copiée' : 'Copier la réponse'} onClick={() => void copy(copyText(message), 'Réponse')}>
               <CopyGlyph />
-              {copied ? 'Réponse copiée' : 'Copier la réponse'}
+              {copied ? 'Copiée' : 'Copier'}
             </Button>
-            {reported ? (
+            {onSave ? (
+              saved.state === 'done' ? (
+                <Link className="cv-reported" to={`/rapports/${saved.id}`}>
+                  <Icon name="check" size={16} />
+                  Rapport enregistré
+                </Link>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="book"
+                  aria-label={saved.state === 'error' ? 'Réessayer l’enregistrement comme rapport' : 'Enregistrer comme rapport'}
+                  disabled={saved.state === 'saving'}
+                  onClick={() => void save()}
+                >
+                  {saved.state === 'error' ? 'Réessayer' : 'Enregistrer'}
+                </Button>
+              )
+            ) : null}
+            {!onReport ? null : reported ? (
               <span className="cv-reported" role="status">
                 <Icon name="check" size={16} />
                 Signalement envoyé
               </span>
             ) : (
-              <Button variant="ghost" size="sm" icon="flag" onClick={() => setReportOpen(true)}>
-                Signaler la réponse
+              <Button variant="ghost" size="sm" icon="flag" aria-label="Signaler la réponse" onClick={() => setReportOpen(true)}>
+                Signaler
               </Button>
             )}
           </div>
@@ -204,7 +259,7 @@ export function AnswerReceipt({
         {sql.length ? <SqlPanel sql={sql} tables={message.tables} /> : null}
       </div>
 
-      {showFollowUp && message.follow_up.length ? (
+      {showFollowUp && onAsk && message.follow_up.length ? (
         <div className="cv-followups" role="group" aria-label="Questions de suivi">
           {message.follow_up.map((q) => (
             <button key={q} type="button" className="cv-chip" disabled={!canAsk} onClick={() => onAsk(q)}>
@@ -214,15 +269,17 @@ export function AnswerReceipt({
         </div>
       ) : null}
 
-      <ReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        onSubmit={async (f) => {
-          await onReport(f);
-          setReported(true);
-          announce('Signalement envoyé. Merci.');
-        }}
-      />
+      {onReport ? (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          onSubmit={async (f) => {
+            await onReport(f);
+            setReported(true);
+            announce('Signalement envoyé. Merci.');
+          }}
+        />
+      ) : null}
     </article>
   );
 }

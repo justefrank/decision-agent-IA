@@ -1,5 +1,5 @@
 /** Forme de `GET /api/dashboard` (réponse libre côté OpenAPI : décrite ici) et de `POST /api/dashboard/analysis`. */
-import type { DashboardAnalysis } from '@/api/types';
+import type { DashboardAnalysis, Panel } from '@/api/types';
 
 export interface PeriodInfo {
   start: string;
@@ -31,6 +31,8 @@ export interface DashboardData {
   compare_period: PeriodInfo;
   region: string | null;
   tiles: Tile[];
+  /** Évolution des six KPI sur douze mois, puis comparaison des régions (tout le pays seulement). */
+  charts?: Panel[];
   errors: string[];
   semantic_version: string;
 }

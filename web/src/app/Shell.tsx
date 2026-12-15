@@ -1,6 +1,6 @@
 /** Coque de l'application : navigation latérale (repliée en tiroir sur mobile), contenu, thème, session. */
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { hasRole, useAuth } from '@/auth/useAuth';
 import { IconButton, Icon } from '@/shared/ui';
@@ -8,7 +8,7 @@ import { IconButton, Icon } from '@/shared/ui';
 import { Logo } from './Logo';
 import { ADMIN_NAV, MAIN_NAV, ROLE_LABEL, type NavItem } from './nav';
 import { SessionWarning } from './SessionWarning';
-import { applyTheme, effectiveTheme, readTheme, type Theme } from './theme';
+import { effectiveTheme, useTheme } from '@/shared/theme';
 
 import './shell.css';
 
@@ -37,14 +37,12 @@ function NavList({ items, label }: { items: NavItem[]; label: string }) {
 
 export function Shell() {
   const { me, logout } = useAuth();
-  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [theme, setTheme] = useTheme();
   // Le menu mobile se referme de lui-même au changement de page (ouvert pour un chemin donné).
   const location = useLocation();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const menuOpen = openAt === location.pathname;
   const setMenuOpen = (fn: (o: boolean) => boolean) => setOpenAt(fn(menuOpen) ? location.pathname : null);
-
-  useEffect(() => applyTheme(theme), [theme]);
 
   const dark = effectiveTheme(theme) === 'dark';
 
@@ -70,13 +68,13 @@ export function Shell() {
         <NavList items={MAIN_NAV} label="Analyse" />
         <NavList items={ADMIN_NAV} label="Administration" />
         <div className="sidebar-foot">
-          <div className="whoami">
+          <Link className="whoami" to="/profil" aria-label={`Mon profil : ${me?.name ?? me?.email ?? ''}, ${me ? ROLE_LABEL[me.role] : ''}`}>
             <Icon name="user" />
             <div>
               <p className="whoami-name">{me?.name ?? me?.email ?? me?.sub}</p>
               <p className="whoami-role">{me ? ROLE_LABEL[me.role] : ''}</p>
             </div>
-          </div>
+          </Link>
           <div className="sidebar-actions">
             <IconButton
               icon={dark ? 'sun' : 'moon'}

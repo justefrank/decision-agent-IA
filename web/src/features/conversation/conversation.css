@@ -267,33 +267,13 @@
 .cv-tile-prev {
   color: var(--soft);
 }
-.cv-board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: var(--gap-3);
-  min-width: 0;
-}
-.cv-panel {
-  display: grid;
-  align-content: start;
-  gap: 0.6rem;
-  min-width: 0;
-  padding: var(--gap-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--card);
-}
-.cv-panel-head h3,
 .cv-synthesis h3 {
   font-family: var(--font-ui);
   font-size: var(--t-sm);
   font-weight: 600;
   letter-spacing: 0;
 }
-.cv-panel-head p {
-  font-size: var(--t-xs);
-  color: var(--soft);
-}
+
 .cv-synthesis {
   display: grid;
   gap: 0.4rem;
@@ -693,4 +673,27 @@
   padding: 0.6rem 0.75rem;
   border: 1.5px solid var(--line2);
   border-radius: var(--r-sm);
+}
+
+/* En-tête imprimé seulement (export PDF) : marque, date d'export et question posée. */
+.cv-print-head {
+  margin-bottom: var(--gap-3);
+  padding-bottom: var(--gap-2, 0.75rem);
+  border-bottom: 2px solid var(--brand);
+}
+.cv-print-head p:first-child {
+  font-size: var(--t-sm);
+  color: var(--soft);
+}
+.cv-print-head .cv-print-question {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+}
+
+/* Page Historique (menu) : même liste, sur toute la largeur utile. */
+.cv-hist-page {
+  display: grid;
+  gap: var(--gap-4);
+  max-width: 48rem;
 }

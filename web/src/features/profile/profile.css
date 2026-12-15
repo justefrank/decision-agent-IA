@@ -1,0 +1,58 @@
+.pf {
+  display: grid;
+  gap: var(--gap-4);
+  max-width: 48rem;
+}
+.pf-card {
+  display: grid;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.pf-card h2 {
+  font-family: var(--font-ui);
+  font-size: var(--t-md);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.pf-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) 1fr;
+  gap: 0.25rem var(--gap-2);
+  padding: 0.5rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+.pf-row:last-child {
+  border-bottom: 0;
+}
+.pf-row dt {
+  color: var(--soft);
+}
+.pf-row dd {
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 30rem) {
+  .pf-row {
+    grid-template-columns: 1fr;
+  }
+}
+.pf-help {
+  font-size: var(--t-sm);
+  color: var(--soft);
+}
+.pf-external {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+.pf-links {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}

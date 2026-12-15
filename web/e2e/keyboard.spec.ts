@@ -42,7 +42,7 @@ test.describe('clavier', () => {
     await page.goto(`/questions/${SEEDED.kpi[0]}`);
     await expect(page.getByRole('article', { name: 'Réponse' })).toBeVisible();
     const seen = await tabUntil(page, (n) => n.startsWith('Posez une question'));
-    for (const expected of ['Aller au contenu', 'Questions', 'Indicateurs', 'Passer en thème sombre', 'Se déconnecter', 'Nouvelle conversation', 'Signaler la réponse']) {
+    for (const expected of ['Aller au contenu', 'Questions', 'Tableau de bord', 'Passer en thème sombre', 'Se déconnecter', 'Nouvelle conversation', 'Signaler la réponse']) {
       expect(seen.some((n) => n.includes(expected)), `« ${expected} » atteint au clavier. Parcouru : ${seen.join(' > ')}`).toBe(true);
     }
     // l'ordre suit la lecture : navigation avant contenu

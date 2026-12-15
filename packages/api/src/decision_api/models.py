@@ -150,6 +150,18 @@ audit_access_log = Table(
     Column("details", JSONB),
 )
 
+report = Table(
+    "report",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("user_id", Text, nullable=False),
+    Column("title", Text, nullable=False),
+    Column("question", Text, nullable=False),
+    Column("message", JSONB, nullable=False),
+    Column("source_message_id", UUID(as_uuid=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+
 analysis = Table(
     "analysis",
     metadata,

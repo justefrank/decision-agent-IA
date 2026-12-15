@@ -16,7 +16,10 @@ const ADMIN: readonly Role[] = ['admin'];
 
 export const MAIN_NAV: NavItem[] = [
   { to: '/questions', label: 'Questions', icon: 'ask', roles: ALL },
-  { to: '/indicateurs', label: 'Indicateurs', icon: 'chart', roles: ALL },
+  { to: '/historique', label: 'Historique', icon: 'history', roles: ALL },
+  // Adresse historique conservée (favoris et liens partagés) ; libellé « Tableau de bord ».
+  { to: '/indicateurs', label: 'Tableau de bord', icon: 'chart', roles: ALL },
+  { to: '/rapports', label: 'Rapports', icon: 'book', roles: ALL },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
@@ -27,6 +30,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/kpi', label: 'Catalogue de KPI', icon: 'book', roles: STAFF },
   { to: '/admin/semantique', label: 'Couche sémantique', icon: 'layers', roles: STAFF },
   { to: '/admin/securite', label: 'Sécurité', icon: 'shield', roles: ADMIN },
+  { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'user', roles: ADMIN },
   { to: '/admin/parametres', label: 'Paramètres', icon: 'settings', roles: ADMIN },
 ];
 
